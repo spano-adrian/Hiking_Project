@@ -8,6 +8,11 @@ py -3 walk_stats.py
 
 The script writes walk statistics to `data/walks.csv`, caches IGN elevations
 in `data/elevation_cache.json`, and builds the GitHub Pages map in `index.html`.
+The map has separate **Walks** and **To try** tabs; the latter reads route
+metadata from `data/routes.csv` and GPX files from `routes/`. Unchecked routes
+are labelled **Not yet checked**, with a reminder to check access, crossings,
+mud, and hunting activity before walking. The list shows paved, unpaved, and
+unknown surface percentages; route popups and the CSV retain the full breakdown.
 An optional `data/names.csv` can override GPX names; use the columns
 `filename,name`.
 

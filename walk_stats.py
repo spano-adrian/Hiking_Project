@@ -16,7 +16,9 @@ import colorsys
 import hashlib
 import html
 import json
+import math
 import os
+import re
 import tempfile
 import time
 from datetime import timedelta
@@ -33,10 +35,45 @@ DATA_DIR = ROOT / "data"
 CSV_PATH = DATA_DIR / "walks.csv"
 CACHE_PATH = DATA_DIR / "elevation_cache.json"
 NAMES_PATH = DATA_DIR / "names.csv"
+ROUTES_DIR = ROOT / "routes"
+ROUTES_CSV_PATH = DATA_DIR / "routes.csv"
 MAP_PATH = ROOT / "index.html"
 PAU = (43.295, -0.371)
 URL = "https://data.geopf.fr/altimetrie/1.0/calcul/alti/rest/elevation.json"
 CSV_FIELDS = ["date", "filename", "name", "distance", "duration", "climb", "distance_from_pau"]
+ROUTE_CSV_FIELDS = [
+    "filename",
+    "name",
+    "distance",
+    "climb",
+    "surface_summary",
+    "checked_on_ground",
+    "notes",
+]
+PAVED_SURFACES = {
+    "Paved",
+    "Asphalt",
+    "Concrete",
+    "Cobblestone",
+    "Metal",
+    "Paving stones",
+    "Grass paver",
+    "Tartan",
+}
+UNPAVED_SURFACES = {
+    "Unpaved",
+    "Wood",
+    "Compacted gravel",
+    "Fine gravel",
+    "Gravel",
+    "Dirt",
+    "Ground",
+    "Ice",
+    "Sand",
+    "Woodchips",
+    "Grass",
+    "Artificial turf",
+}
 IGN_REQUEST_INTERVAL = 0.21
 _last_ign_request_at = None
 MAP_TOLERANCE_METRES = 5
@@ -153,6 +190,95 @@ def load_names():
         }
 
 
+def grouped_surface_summary(surface_summary, distance_km):
+    distance_km = float(distance_km)
+    if not math.isfinite(distance_km) or distance_km <= 0:
+        raise ValueError("Route distance must be a positive number.")
+    totals = {"Paved": 0.0, "Unpaved": 0.0, "Unknown": 0.0}
+    for item in surface_summary.split(";"):
+        match = re.fullmatch(
+            r"\s*(.+?)\s+(\d+(?:\.\d+)?)\s+km\s+\(\d+%\)\s*",
+            item,
+        )
+        if not match:
+            raise ValueError(f"Invalid route surface summary: {item.strip()!r}")
+        surface, kilometres = match.groups()
+        if surface in PAVED_SURFACES:
+            group = "Paved"
+        elif surface in UNPAVED_SURFACES:
+            group = "Unpaved"
+        else:
+            group = "Unknown"
+        totals[group] += float(kilometres)
+    return " · ".join(
+        f"{group} {totals[group] / distance_km * 100:.0f}%"
+        for group in ("Paved", "Unpaved", "Unknown")
+    )
+
+
+def load_to_try_routes():
+    if not ROUTES_CSV_PATH.exists():
+        return []
+    routes = []
+    with ROUTES_CSV_PATH.open(encoding="utf-8-sig", newline="") as routes_file:
+        reader = csv.DictReader(routes_file)
+        missing_fields = set(ROUTE_CSV_FIELDS) - set(reader.fieldnames or [])
+        if missing_fields:
+            raise ValueError(
+                f"{ROUTES_CSV_PATH} must include columns "
+                f"{', '.join(ROUTE_CSV_FIELDS)}."
+            )
+        for row in reader:
+            filename = (row.get("filename") or "").strip()
+            if (
+                not filename
+                or Path(filename).name != filename
+                or "/" in filename
+                or "\\" in filename
+                or Path(filename).suffix.lower() != ".gpx"
+            ):
+                raise ValueError(
+                    f"Invalid route filename in {ROUTES_CSV_PATH}: {filename!r}"
+                )
+            route_path = ROUTES_DIR / filename
+            if not route_path.is_file():
+                raise FileNotFoundError(
+                    f"Route GPX listed in {ROUTES_CSV_PATH} not found: {route_path}"
+                )
+            name = (row.get("name") or "").strip()
+            if not name:
+                raise ValueError(f"Route {filename} has no name in {ROUTES_CSV_PATH}.")
+            for field in ("distance", "climb", "surface_summary", "checked_on_ground"):
+                if not (row.get(field) or "").strip():
+                    raise ValueError(
+                        f"Route {filename} has no {field} value in {ROUTES_CSV_PATH}."
+                    )
+            gpx = gpxpy.parse(route_path.read_bytes().decode("utf-8"))
+            checked_on_ground = row["checked_on_ground"].strip().lower()
+            if checked_on_ground == "no":
+                status = "Not yet checked"
+            elif checked_on_ground == "yes":
+                status = "Checked on ground"
+            else:
+                status = "Ground-check status not set"
+            routes.append(
+                {
+                    "filename": filename,
+                    "name": name,
+                    "distance": row["distance"].strip(),
+                    "climb": row["climb"].strip(),
+                    "surface_summary": row["surface_summary"].strip(),
+                    "surface_groups": grouped_surface_summary(
+                        row["surface_summary"], row["distance"]
+                    ),
+                    "checked_on_ground": checked_on_ground,
+                    "status": status,
+                    "segments": gpx_segments(gpx),
+                }
+            )
+    return routes
+
+
 def route_color(index):
     red, green, blue = colorsys.hsv_to_rgb(
         (index * ROUTE_HUE_STEP) % 1, 0.75, 0.82
@@ -239,7 +365,7 @@ def write_csv(walks):
         writer.writerows(walk["row"] for walk in walks)
 
 
-def write_map(walks):
+def write_map(walks, to_try_routes=()):
     map_page = folium.Map(
         location=PAU,
         zoom_start=9,
@@ -263,7 +389,9 @@ def write_map(walks):
         reverse=True,
     )
     list_items = []
-    route_layers = []
+    to_try_items = []
+    walk_layers = []
+    to_try_layers = []
     for index, walk in enumerate(ordered_walks):
         row = walk["row"]
         title = html.escape(walk["name"])
@@ -276,7 +404,8 @@ def write_map(walks):
             f"From Pau (straight line): {row['distance_from_pau']} km"
         )
         list_items.append(
-            f'<button class="walk-entry" type="button" data-walk-index="{index}">'
+            f'<button class="walk-entry" type="button" data-route-kind="walk" '
+            f'data-walk-index="{index}">'
             f'<span class="walk-date">{html.escape(row["date"])}</span>'
             f'<strong class="walk-name">{title}</strong>'
             f'<span class="walk-stats">{row["distance"]} km &middot; {row["climb"]} m climb</span>'
@@ -310,7 +439,61 @@ def write_map(walks):
                 tooltip=html.escape(walk["name"]),
             ).add_to(layer)
         layer.add_to(map_page)
-        route_layers.append(layer.get_name())
+        walk_layers.append(layer.get_name())
+
+    for index, route in enumerate(to_try_routes):
+        title = html.escape(route["name"])
+        distance = html.escape(route["distance"])
+        climb = html.escape(route["climb"])
+        surface = html.escape(route["surface_summary"])
+        surface_groups = html.escape(route["surface_groups"])
+        status = html.escape(route["status"])
+        popup = (
+            f"<b>{title}</b><br>"
+            f"Distance: {distance} km<br>"
+            f"Climb: {climb} m<br>"
+            f"Surface: {surface}<br>"
+            f"{status}"
+        )
+        to_try_items.append(
+            f'<button class="walk-entry to-try-entry" type="button" '
+            f'data-route-kind="to-try" data-to-try-index="{index}">'
+            f'<strong class="walk-name">{title}</strong>'
+            f'<span class="walk-stats">{distance} km &middot; {climb} m climb</span>'
+            f'<span class="to-try-surface">{surface_groups}</span>'
+            f'<span class="to-try-status">{status}</span>'
+            "</button>"
+        )
+        layer = folium.FeatureGroup(name=f"To try: {title}")
+        for segment in route["segments"]:
+            simplified = gpxpy.geo.simplify_polyline(
+                segment, max_distance=MAP_TOLERANCE_METRES
+            )
+            coordinates = [[point.latitude, point.longitude] for point in simplified]
+            if not coordinates:
+                continue
+            for point in segment:
+                min_latitude = min(min_latitude, point.latitude)
+                min_longitude = min(min_longitude, point.longitude)
+                max_latitude = max(max_latitude, point.latitude)
+                max_longitude = max(max_longitude, point.longitude)
+            folium.PolyLine(
+                coordinates,
+                color=route_color(len(ordered_walks) + index),
+                weight=4,
+                opacity=0.9,
+                dash_array="8 6",
+                popup=popup,
+            ).add_to(layer)
+        if route["segments"]:
+            first_point = route["segments"][0][0]
+            folium.Marker(
+                [first_point.latitude, first_point.longitude],
+                popup=popup,
+                tooltip=title,
+            ).add_to(layer)
+        layer.add_to(map_page)
+        to_try_layers.append(layer.get_name())
     if min_latitude != float("inf"):
         map_page.fit_bounds(
             [[min_latitude, min_longitude], [max_latitude, max_longitude]]
@@ -337,6 +520,29 @@ def write_map(walks):
                 font: 14px/1.35 system-ui, sans-serif;
             }
             #walk-list h2 { margin: 0 0 8px; font-size: 17px; }
+            #walk-list .route-tabs {
+                display: flex;
+                gap: 4px;
+                margin: 0 0 8px;
+                padding-bottom: 6px;
+                border-bottom: 1px solid #d5d9dc;
+            }
+            #walk-list .route-tab {
+                flex: 1;
+                padding: 7px 8px;
+                border: 0;
+                border-radius: 6px;
+                background: transparent;
+                color: inherit;
+                font: inherit;
+                font-weight: 600;
+                cursor: pointer;
+            }
+            #walk-list .route-tab[aria-selected="true"] {
+                background: #e6f0f5;
+                color: #174b66;
+            }
+            #walk-list .route-panel[hidden] { display: none; }
             #walk-list .walk-entry {
                 display: grid;
                 width: 100%;
@@ -353,8 +559,24 @@ def write_map(walks):
             #walk-list .walk-entry:hover,
             #walk-list .walk-entry.is-selected { background: #edf4f8; }
             #walk-list .walk-date,
-            #walk-list .walk-stats { color: #58636b; font-size: 12px; }
+            #walk-list .walk-stats,
+            #walk-list .to-try-surface { color: #58636b; font-size: 12px; }
             #walk-list .walk-name { overflow-wrap: anywhere; }
+            #walk-list .to-try-surface { overflow-wrap: anywhere; }
+            #walk-list .to-try-status {
+                color: #744f00;
+                font-size: 12px;
+                font-weight: 700;
+            }
+            #walk-list .to-try-note {
+                margin: 0 0 6px;
+                padding: 7px 8px;
+                border-radius: 6px;
+                background: #fff6dc;
+                color: #563d00;
+                font-size: 12px;
+            }
+            #walk-list .empty-state { color: #58636b; }
             @media (max-width: 640px) {
                 #walk-list {
                     top: auto;
@@ -366,26 +588,61 @@ def write_map(walks):
                     padding: 8px;
                     border-radius: 10px;
                 }
-                #walk-list h2 { margin-bottom: 4px; font-size: 15px; }
                 #walk-list .walk-entry { padding: 6px 8px; }
+                #walk-list .route-tabs { margin-bottom: 5px; }
+                #walk-list .route-tab { padding: 5px; }
             }
         </style>
-        <aside id="walk-list" aria-label="Walks">
-            <h2>Walks</h2>
-            """ + "".join(list_items) + """
+        <aside id="walk-list" aria-label="Past walks and routes to try">
+            <div class="route-tabs" role="tablist" aria-label="Route lists">
+                <button class="route-tab" id="walks-tab" type="button" role="tab"
+                    aria-selected="true" aria-controls="walks-panel">Walks</button>
+                <button class="route-tab" id="to-try-tab" type="button" role="tab"
+                    aria-selected="false" aria-controls="to-try-panel">To try</button>
+            </div>
+            <section id="walks-panel" class="route-panel" role="tabpanel"
+                aria-labelledby="walks-tab">
+                """ + "".join(list_items) + """
+            </section>
+            <section id="to-try-panel" class="route-panel" role="tabpanel"
+                aria-labelledby="to-try-tab" hidden>
+                <p class="to-try-note">Before walking, check access, crossings, mud and hunting activity.</p>
+                """ + (
+                    "".join(to_try_items)
+                    if to_try_items
+                    else '<p class="empty-state">No routes to try yet.</p>'
+                ) + """
+            </section>
         </aside>
         """
     ))
-    layer_references = ", ".join(route_layers)
+    walk_layer_references = ", ".join(walk_layers)
+    to_try_layer_references = ", ".join(to_try_layers)
     map_page.get_root().script.add_child(folium.Element(
         f"""
         window.addEventListener("DOMContentLoaded", function () {{
             const map = {map_page.get_name()};
-            const routeLayers = [{layer_references}];
+            const walkLayers = [{walk_layer_references}];
+            const toTryLayers = [{to_try_layer_references}];
             const list = document.getElementById("walk-list");
+            const tabs = list.querySelectorAll('[role="tab"]');
+            tabs.forEach((tab) => {{
+                tab.addEventListener("click", () => {{
+                    tabs.forEach((candidate) => {{
+                        const selected = candidate === tab;
+                        candidate.setAttribute("aria-selected", String(selected));
+                        document.getElementById(
+                            candidate.getAttribute("aria-controls")
+                        ).hidden = !selected;
+                    }});
+                }});
+            }});
             list.querySelectorAll(".walk-entry").forEach((button) => {{
                 button.addEventListener("click", () => {{
-                    const route = routeLayers[Number(button.dataset.walkIndex)];
+                    const isToTry = button.dataset.routeKind === "to-try";
+                    const route = isToTry
+                        ? toTryLayers[Number(button.dataset.toTryIndex)]
+                        : walkLayers[Number(button.dataset.walkIndex)];
                     const bounds = route.getBounds();
                     if (!bounds.isValid()) return;
 
@@ -411,7 +668,12 @@ def write_map(walks):
         }});
         """
     ))
-    map_page.save(str(MAP_PATH))
+    rendered_html = map_page.get_root().render()
+    cleaned_html = (
+        "\n".join(line.rstrip() for line in rendered_html.splitlines()) + "\n"
+    )
+    with MAP_PATH.open("w", encoding="utf-8", newline="\n") as map_file:
+        map_file.write(cleaned_html)
 
 
 def process_folder():
@@ -447,8 +709,9 @@ def process_folder():
     if not walks:
         raise ValueError("No valid GPX walks were found; existing outputs were left unchanged.")
     walks.sort(key=lambda walk: (walk["row"]["date"], walk["row"]["filename"]))
+    to_try_routes = load_to_try_routes()
     write_csv(walks)
-    write_map(walks)
+    write_map(walks, to_try_routes)
     print(f"Wrote {CSV_PATH} and {MAP_PATH}.")
 
 

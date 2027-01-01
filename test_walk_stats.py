@@ -36,6 +36,8 @@ def temporary_workspace(root):
         "CSV_PATH": data_directory / "walks.csv",
         "CACHE_PATH": data_directory / "elevation_cache.json",
         "NAMES_PATH": data_directory / "names.csv",
+        "ROUTES_DIR": root / "routes",
+        "ROUTES_CSV_PATH": data_directory / "routes.csv",
         "MAP_PATH": root / "index.html",
     }
     with mock.patch.multiple(walk_stats, **paths):
@@ -144,12 +146,110 @@ class WalkStatsTests(unittest.TestCase):
                 walk_stats.write_map([walk])
 
             map_html = map_path.read_text(encoding="utf-8")
+            self.assertTrue(
+                all(line == line.rstrip() for line in map_html.splitlines())
+            )
             self.assertEqual(len(walk["segments"][0]), 3)
             self.assertEqual(walk["row"]["distance"], "0.22")
             self.assertIn("IGN Plan", map_html)
             self.assertIn("From Pau (straight line)", map_html)
+            self.assertIn("No routes to try yet.", map_html)
             self.assertIn("[[43.1, -0.2], [43.102, -0.2]]", map_html)
             self.assertNotIn("[43.101, -0.2]", map_html)
+
+    def test_to_try_tab_loads_routes_separately_and_labels_unchecked(self):
+        with tempfile.TemporaryDirectory() as temporary_directory:
+            root = Path(temporary_directory)
+            routes_directory = root / "routes"
+            routes_directory.mkdir()
+            routes_csv = root / "data" / "routes.csv"
+            routes_csv.parent.mkdir()
+            route_rows = [
+                {
+                    "filename": "loop_seed_2.gpx",
+                    "name": "Loop seed 2",
+                    "distance": "8.83",
+                    "climb": "60",
+                    "surface_summary": (
+                        "Unknown 3.17 km (36%); Asphalt 1.84 km (21%); "
+                        "Ground 1.61 km (18%); Gravel 1.48 km (17%); "
+                        "Dirt 0.34 km (4%); Compacted gravel 0.25 km (3%); "
+                        "Wood 0.14 km (2%); Concrete 0.01 km (0%)"
+                    ),
+                    "checked_on_ground": "no",
+                    "notes": "",
+                },
+                {
+                    "filename": "loop_seed_7.gpx",
+                    "name": "Loop seed 7",
+                    "distance": "8.38",
+                    "climb": "58",
+                    "surface_summary": (
+                        "Asphalt 3.63 km (43%); Unknown 2.86 km (34%); "
+                        "Compacted gravel 0.83 km (10%); Dirt 0.52 km (6%); "
+                        "Gravel 0.31 km (4%); Concrete 0.11 km (1%); "
+                        "Wood 0.10 km (1%); Ground 0.02 km (0%); Metal 0.01 km (0%)"
+                    ),
+                    "checked_on_ground": "no",
+                    "notes": "",
+                },
+            ]
+            for row in route_rows:
+                (routes_directory / row["filename"]).write_text(
+                    GPX_WITHOUT_TIMES, encoding="utf-8"
+                )
+            with routes_csv.open("w", encoding="utf-8", newline="") as csv_file:
+                writer = csv.DictWriter(csv_file, fieldnames=walk_stats.ROUTE_CSV_FIELDS)
+                writer.writeheader()
+                writer.writerows(route_rows)
+
+            with mock.patch.object(walk_stats, "ROUTES_DIR", routes_directory):
+                with mock.patch.object(walk_stats, "ROUTES_CSV_PATH", routes_csv):
+                    to_try_routes = walk_stats.load_to_try_routes()
+
+            points = walk_stats.gpxpy.parse(GPX).tracks[0].segments[0].points
+            walk = {
+                "name": "Past walk",
+                "row": {
+                    "date": "2026-12-14",
+                    "filename": "past.gpx",
+                    "distance": "0.22",
+                    "duration": "1:00:00",
+                    "climb": "5",
+                    "distance_from_pau": "20.00",
+                },
+                "segments": [points],
+            }
+            map_path = root / "index.html"
+            with mock.patch.object(walk_stats, "MAP_PATH", map_path):
+                walk_stats.write_map([walk], to_try_routes)
+
+            map_html = map_path.read_text(encoding="utf-8")
+            panel = map_html.split('id="to-try-panel"', 1)[1].split(
+                "</section>", 1
+            )[0]
+            self.assertIn('id="walks-tab"', map_html)
+            self.assertIn('id="to-try-tab"', map_html)
+            self.assertIn(
+                "Before walking, check access, crossings, mud and hunting activity.",
+                panel,
+            )
+            self.assertLess(panel.index("Loop seed 2"), panel.index("Loop seed 7"))
+            self.assertIn("8.83 km", panel)
+            self.assertIn("60 m climb", panel)
+            self.assertIn("Paved 21% · Unpaved 43% · Unknown 36%", panel)
+            self.assertIn("Paved 45% · Unpaved 21% · Unknown 34%", panel)
+            self.assertNotIn("Gravel 1.48 km", panel)
+            self.assertEqual(panel.count("Not yet checked"), 2)
+            self.assertIn("data-to-try-index", panel)
+            self.assertIn("const toTryLayers", map_html)
+            self.assertIn(
+                "Surface: " + route_rows[0]["surface_summary"],
+                map_html,
+            )
+            self.assertIn('To try: Loop seed 2', map_html)
+            self.assertIn('button.dataset.routeKind === "to-try"', map_html)
+            self.assertIn("map.fitBounds(bounds", map_html)
 
     def test_batch_writes_map_and_reuses_cached_elevations(self):
         with tempfile.TemporaryDirectory() as temporary_directory:
