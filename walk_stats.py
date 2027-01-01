@@ -1,0 +1,258 @@
+"""Build a CSV log and Folium map from GPX walks using IGN elevations.
+
+Usage: pip install gpxpy requests folium
+       python walk_stats.py
+       python walk_stats.py path/to/walk.gpx
+
+Batch mode writes data/walks.csv, data/elevation_cache.json, and index.html.
+Distances are in kilometres; climb is in metres; Pau distance is measured
+straight-line from each walk's starting point.
+"""
+import argparse
+import csv
+import hashlib
+import html
+import json
+import os
+import tempfile
+import time
+from datetime import timedelta
+from pathlib import Path
+
+import folium
+import gpxpy
+import requests
+
+ROOT = Path(__file__).resolve().parent
+WALKS_DIR = ROOT / "Walks"
+DATA_DIR = ROOT / "data"
+CSV_PATH = DATA_DIR / "walks.csv"
+CACHE_PATH = DATA_DIR / "elevation_cache.json"
+MAP_PATH = ROOT / "index.html"
+PAU = (43.295, -0.371)
+URL = "https://data.geopf.fr/altimetrie/1.0/calcul/alti/rest/elevation.json"
+CSV_FIELDS = ["date", "distance", "duration", "climb", "distance_from_pau"]
+IGN_REQUEST_INTERVAL = 0.21
+_last_ign_request_at = None
+
+
+def thin(points, spacing=25):
+    """Keep roughly one point every `spacing` metres, plus the last one."""
+    if not points:
+        raise ValueError("The GPX file contains no track points.")
+    kept = [points[0]]
+    for point in points[1:]:
+        if point.distance_2d(kept[-1]) >= spacing:
+            kept.append(point)
+    if kept[-1] is not points[-1]:
+        kept.append(points[-1])
+    return kept
+
+
+def ign_heights(points, batch=100):
+    """Look up IGN elevations, with at least 0.21 seconds between requests."""
+    global _last_ign_request_at
+    heights = []
+    for i in range(0, len(points), batch):
+        if _last_ign_request_at is not None:
+            time.sleep(
+                max(0, IGN_REQUEST_INTERVAL - (time.monotonic() - _last_ign_request_at))
+            )
+        part = points[i:i + batch]
+        _last_ign_request_at = time.monotonic()
+        response = requests.post(URL, timeout=30, json={
+            "lon": "|".join(str(point.longitude) for point in part),
+            "lat": "|".join(str(point.latitude) for point in part),
+            "resource": "ign_rge_alti_wld",
+            "delimiter": "|",
+            "zonly": "true",
+        })
+        response.raise_for_status()
+        heights.extend(response.json()["elevations"])
+    return [height for height in heights if height is not None and height > -1000]
+
+
+def total_climb(heights, threshold=2):
+    """Add up the rises, ignoring wobbles smaller than `threshold` metres."""
+    if not heights:
+        raise ValueError("IGN returned no usable elevations.")
+    climb, reference = 0, heights[0]
+    for height in heights[1:]:
+        if height - reference >= threshold:
+            climb, reference = climb + height - reference, height
+        elif reference - height >= threshold:
+            reference = height
+    return climb
+
+
+def distance_from_pau(latitude, longitude):
+    """Return straight-line distance from Pau in kilometres."""
+    from math import asin, cos, radians, sin, sqrt
+
+    pau_lat, pau_lon = map(radians, PAU)
+    lat, lon = radians(latitude), radians(longitude)
+    delta_lat, delta_lon = lat - pau_lat, lon - pau_lon
+    haversine = sin(delta_lat / 2) ** 2 + cos(pau_lat) * cos(lat) * sin(delta_lon / 2) ** 2
+    return 6371.0088 * 2 * asin(sqrt(haversine))
+
+
+def load_cache():
+    if not CACHE_PATH.exists():
+        return {}
+    with CACHE_PATH.open(encoding="utf-8") as cache_file:
+        cache = json.load(cache_file)
+    if not isinstance(cache, dict):
+        raise ValueError(f"Invalid elevation cache format in {CACHE_PATH}.")
+    return cache
+
+
+def save_cache(cache):
+    DATA_DIR.mkdir(parents=True, exist_ok=True)
+    with tempfile.NamedTemporaryFile(
+        mode="w", encoding="utf-8", dir=DATA_DIR, delete=False
+    ) as cache_file:
+        json.dump(cache, cache_file)
+        temporary_path = Path(cache_file.name)
+    os.replace(temporary_path, CACHE_PATH)
+
+
+def cached_heights(points, content_hash, cache):
+    if content_hash in cache:
+        return cache[content_hash]
+    heights = ign_heights(thin(points))
+    if not heights:
+        raise ValueError("IGN returned no usable elevations; the result was not cached.")
+    cache[content_hash] = heights
+    save_cache(cache)
+    return heights
+
+
+def gpx_segments(gpx):
+    segments = [
+        segment.points
+        for track in gpx.tracks
+        for segment in track.segments
+        if segment.points
+    ]
+    if not segments:
+        segments = [route.points for route in gpx.routes if route.points]
+    if not segments:
+        raise ValueError("The GPX file contains no track or route points.")
+    return segments
+
+
+def process_walk(path, cache):
+    contents = path.read_bytes()
+    content_hash = hashlib.sha256(contents).hexdigest()
+    gpx = gpxpy.parse(contents.decode("utf-8"))
+    segments = gpx_segments(gpx)
+    points = [point for segment in segments for point in segment]
+    timed_points = [point for point in points if point.time is not None]
+    if not timed_points:
+        raise ValueError(f"{path.name} has no timestamps.")
+
+    heights = cached_heights(points, content_hash, cache)
+    start, finish = timed_points[0].time, timed_points[-1].time
+    row = {
+        "date": start.date().isoformat(),
+        "distance": f"{gpx.length_2d() / 1000:.2f}",
+        "duration": str(timedelta(seconds=int((finish - start).total_seconds()))),
+        "climb": f"{total_climb(heights):.0f}",
+        "distance_from_pau": f"{distance_from_pau(points[0].latitude, points[0].longitude):.2f}",
+    }
+    name = gpx.name
+    if not name and gpx.tracks:
+        name = gpx.tracks[0].name
+    if not name and gpx.routes:
+        name = gpx.routes[0].name
+    return {
+        "name": name or path.stem,
+        "row": row,
+        "segments": segments,
+        "heights": heights,
+    }
+
+
+def write_csv(walks):
+    DATA_DIR.mkdir(parents=True, exist_ok=True)
+    with CSV_PATH.open("w", newline="", encoding="utf-8") as csv_file:
+        writer = csv.DictWriter(csv_file, fieldnames=CSV_FIELDS)
+        writer.writeheader()
+        writer.writerows(walk["row"] for walk in walks)
+
+
+def write_map(walks):
+    map_page = folium.Map(location=PAU, zoom_start=9, control_scale=True)
+    bounds = []
+    for walk in walks:
+        row = walk["row"]
+        title = html.escape(walk["name"])
+        popup = (
+            f"<b>{title}</b><br>"
+            f"Date: {html.escape(row['date'])}<br>"
+            f"Distance: {row['distance']} km<br>"
+            f"Duration: {html.escape(row['duration'])}<br>"
+            f"Climb: {row['climb']} m<br>"
+            f"From Pau: {row['distance_from_pau']} km"
+        )
+        layer = folium.FeatureGroup(name=html.escape(walk["name"]))
+        for segment in walk["segments"]:
+            coordinates = [[point.latitude, point.longitude] for point in segment]
+            if not coordinates:
+                continue
+            bounds.extend(coordinates)
+            folium.PolyLine(coordinates, weight=4, opacity=0.8, popup=popup).add_to(layer)
+        if walk["segments"]:
+            first_point = walk["segments"][0][0]
+            folium.Marker(
+                [first_point.latitude, first_point.longitude],
+                popup=popup,
+                tooltip=html.escape(walk["name"]),
+            ).add_to(layer)
+        layer.add_to(map_page)
+    if bounds:
+        map_page.fit_bounds(bounds)
+    folium.LayerControl().add_to(map_page)
+    map_page.save(str(MAP_PATH))
+
+
+def process_folder():
+    files = sorted(WALKS_DIR.glob("*.gpx"))
+    if not files:
+        raise FileNotFoundError(f"No GPX files found in {WALKS_DIR}.")
+    cache = load_cache()
+    walks = []
+    for path in files:
+        walk = process_walk(path, cache)
+        walks.append(walk)
+        row = walk["row"]
+        print(
+            f"{path.name}: {row['date']}, {row['distance']} km, "
+            f"{row['duration']}, {row['climb']} m climb"
+        )
+    write_csv(walks)
+    write_map(walks)
+    print(f"Wrote {CSV_PATH} and {MAP_PATH}.")
+
+
+def main():
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument("gpx_file", nargs="?", help="Process one GPX file instead of Walks/")
+    args = parser.parse_args()
+    if args.gpx_file:
+        path = Path(args.gpx_file)
+        cache = load_cache()
+        walk = process_walk(path, cache)
+        row = walk["row"]
+        print(f"Date:     {row['date']}")
+        print(f"Distance: {row['distance']} km")
+        print(f"Duration: {row['duration']}")
+        print(f"Climb:    {row['climb']} m")
+        print(f"Lowest / highest: {min(walk['heights']):.0f} / {max(walk['heights']):.0f} m")
+        print(f"Distance from Pau: {row['distance_from_pau']} km")
+    else:
+        process_folder()
+
+
+if __name__ == "__main__":
+    main()
