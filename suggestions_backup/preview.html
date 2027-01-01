@@ -1,0 +1,860 @@
+<!DOCTYPE html>
+<html>
+<head>
+    
+    <meta http-equiv="content-type" content="text/html; charset=UTF-8" />
+    <script src="https://cdn.jsdelivr.net/npm/leaflet@1.9.4/dist/leaflet.js"></script>
+    <script src="https://code.jquery.com/jquery-3.7.1.min.js"></script>
+    <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.2.2/dist/js/bootstrap.bundle.min.js"></script>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/Leaflet.awesome-markers/2.0.2/leaflet.awesome-markers.js"></script>
+    <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/leaflet@1.9.4/dist/leaflet.css"/>
+    <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/bootstrap@5.2.2/dist/css/bootstrap.min.css"/>
+    <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/@fortawesome/fontawesome-free@6.2.0/css/all.min.css"/>
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/Leaflet.awesome-markers/2.0.2/leaflet.awesome-markers.css"/>
+    <link rel="stylesheet" href="https://cdn.jsdelivr.net/gh/python-visualization/folium/folium/templates/leaflet.awesome.rotate.min.css"/>
+    
+            <meta name="viewport" content="width=device-width,
+                initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+            <style>
+                #map_b54e0d2307043123e1cf6a8c8ce9d023 {
+                    position: relative;
+                    width: 100.0vw;
+                    height: 100.0vh;
+
+                    left: 0.0%;
+                    top: 0.0%;
+                }
+                .leaflet-container { font-size: 1rem; }
+            </style>
+
+            <style>html, body {
+                width: 100%;
+                height: 100%;
+                margin: 0;
+                padding: 0;
+            }
+            </style>
+
+            <style>/*
+ * Glyphicons Halflings -- the icon font used by folium's default Awesome Markers
+ * (Icon(prefix="glyphicon")). Extracted from Bootstrap 3's glyphicon rules only.
+ *
+ * folium previously loaded netdna's bootstrap-glyphicons.css, which despite its
+ * name ships a full Bootstrap-3 base stylesheet (normalize reset + global `body`
+ * rules) that leaked onto the host page (GH-1820). This file provides just the
+ * @font-face and .glyphicon/.glyphicon-* rules needed for the markers, with no
+ * page-wide side effects. Font files are served from jsDelivr.
+ */
+@font-face{font-family:'Glyphicons Halflings';src:url('https://cdn.jsdelivr.net/npm/bootstrap@3.3.7/fonts/glyphicons-halflings-regular.eot');src:url('https://cdn.jsdelivr.net/npm/bootstrap@3.3.7/fonts/glyphicons-halflings-regular.eot?#iefix') format('embedded-opentype'),url('https://cdn.jsdelivr.net/npm/bootstrap@3.3.7/fonts/glyphicons-halflings-regular.woff') format('woff'),url('https://cdn.jsdelivr.net/npm/bootstrap@3.3.7/fonts/glyphicons-halflings-regular.ttf') format('truetype'),url('https://cdn.jsdelivr.net/npm/bootstrap@3.3.7/fonts/glyphicons-halflings-regular.svg#glyphicons-halflingsregular') format('svg');}.glyphicon{position:relative;top:1px;display:inline-block;font-family:'Glyphicons Halflings';font-style:normal;font-weight:normal;line-height:1;-webkit-font-smoothing:antialiased;}
+.glyphicon-asterisk:before{content:"\2a";}
+.glyphicon-plus:before{content:"\2b";}
+.glyphicon-euro:before{content:"\20ac";}
+.glyphicon-minus:before{content:"\2212";}
+.glyphicon-cloud:before{content:"\2601";}
+.glyphicon-envelope:before{content:"\2709";}
+.glyphicon-pencil:before{content:"\270f";}
+.glyphicon-glass:before{content:"\e001";}
+.glyphicon-music:before{content:"\e002";}
+.glyphicon-search:before{content:"\e003";}
+.glyphicon-heart:before{content:"\e005";}
+.glyphicon-star:before{content:"\e006";}
+.glyphicon-star-empty:before{content:"\e007";}
+.glyphicon-user:before{content:"\e008";}
+.glyphicon-film:before{content:"\e009";}
+.glyphicon-th-large:before{content:"\e010";}
+.glyphicon-th:before{content:"\e011";}
+.glyphicon-th-list:before{content:"\e012";}
+.glyphicon-ok:before{content:"\e013";}
+.glyphicon-remove:before{content:"\e014";}
+.glyphicon-zoom-in:before{content:"\e015";}
+.glyphicon-zoom-out:before{content:"\e016";}
+.glyphicon-off:before{content:"\e017";}
+.glyphicon-signal:before{content:"\e018";}
+.glyphicon-cog:before{content:"\e019";}
+.glyphicon-trash:before{content:"\e020";}
+.glyphicon-home:before{content:"\e021";}
+.glyphicon-file:before{content:"\e022";}
+.glyphicon-time:before{content:"\e023";}
+.glyphicon-road:before{content:"\e024";}
+.glyphicon-download-alt:before{content:"\e025";}
+.glyphicon-download:before{content:"\e026";}
+.glyphicon-upload:before{content:"\e027";}
+.glyphicon-inbox:before{content:"\e028";}
+.glyphicon-play-circle:before{content:"\e029";}
+.glyphicon-repeat:before{content:"\e030";}
+.glyphicon-refresh:before{content:"\e031";}
+.glyphicon-list-alt:before{content:"\e032";}
+.glyphicon-flag:before{content:"\e034";}
+.glyphicon-headphones:before{content:"\e035";}
+.glyphicon-volume-off:before{content:"\e036";}
+.glyphicon-volume-down:before{content:"\e037";}
+.glyphicon-volume-up:before{content:"\e038";}
+.glyphicon-qrcode:before{content:"\e039";}
+.glyphicon-barcode:before{content:"\e040";}
+.glyphicon-tag:before{content:"\e041";}
+.glyphicon-tags:before{content:"\e042";}
+.glyphicon-book:before{content:"\e043";}
+.glyphicon-print:before{content:"\e045";}
+.glyphicon-font:before{content:"\e047";}
+.glyphicon-bold:before{content:"\e048";}
+.glyphicon-italic:before{content:"\e049";}
+.glyphicon-text-height:before{content:"\e050";}
+.glyphicon-text-width:before{content:"\e051";}
+.glyphicon-align-left:before{content:"\e052";}
+.glyphicon-align-center:before{content:"\e053";}
+.glyphicon-align-right:before{content:"\e054";}
+.glyphicon-align-justify:before{content:"\e055";}
+.glyphicon-list:before{content:"\e056";}
+.glyphicon-indent-left:before{content:"\e057";}
+.glyphicon-indent-right:before{content:"\e058";}
+.glyphicon-facetime-video:before{content:"\e059";}
+.glyphicon-picture:before{content:"\e060";}
+.glyphicon-map-marker:before{content:"\e062";}
+.glyphicon-adjust:before{content:"\e063";}
+.glyphicon-tint:before{content:"\e064";}
+.glyphicon-edit:before{content:"\e065";}
+.glyphicon-share:before{content:"\e066";}
+.glyphicon-check:before{content:"\e067";}
+.glyphicon-move:before{content:"\e068";}
+.glyphicon-step-backward:before{content:"\e069";}
+.glyphicon-fast-backward:before{content:"\e070";}
+.glyphicon-backward:before{content:"\e071";}
+.glyphicon-play:before{content:"\e072";}
+.glyphicon-pause:before{content:"\e073";}
+.glyphicon-stop:before{content:"\e074";}
+.glyphicon-forward:before{content:"\e075";}
+.glyphicon-fast-forward:before{content:"\e076";}
+.glyphicon-step-forward:before{content:"\e077";}
+.glyphicon-eject:before{content:"\e078";}
+.glyphicon-chevron-left:before{content:"\e079";}
+.glyphicon-chevron-right:before{content:"\e080";}
+.glyphicon-plus-sign:before{content:"\e081";}
+.glyphicon-minus-sign:before{content:"\e082";}
+.glyphicon-remove-sign:before{content:"\e083";}
+.glyphicon-ok-sign:before{content:"\e084";}
+.glyphicon-question-sign:before{content:"\e085";}
+.glyphicon-info-sign:before{content:"\e086";}
+.glyphicon-screenshot:before{content:"\e087";}
+.glyphicon-remove-circle:before{content:"\e088";}
+.glyphicon-ok-circle:before{content:"\e089";}
+.glyphicon-ban-circle:before{content:"\e090";}
+.glyphicon-arrow-left:before{content:"\e091";}
+.glyphicon-arrow-right:before{content:"\e092";}
+.glyphicon-arrow-up:before{content:"\e093";}
+.glyphicon-arrow-down:before{content:"\e094";}
+.glyphicon-share-alt:before{content:"\e095";}
+.glyphicon-resize-full:before{content:"\e096";}
+.glyphicon-resize-small:before{content:"\e097";}
+.glyphicon-exclamation-sign:before{content:"\e101";}
+.glyphicon-gift:before{content:"\e102";}
+.glyphicon-leaf:before{content:"\e103";}
+.glyphicon-eye-open:before{content:"\e105";}
+.glyphicon-eye-close:before{content:"\e106";}
+.glyphicon-warning-sign:before{content:"\e107";}
+.glyphicon-plane:before{content:"\e108";}
+.glyphicon-random:before{content:"\e110";}
+.glyphicon-comment:before{content:"\e111";}
+.glyphicon-magnet:before{content:"\e112";}
+.glyphicon-chevron-up:before{content:"\e113";}
+.glyphicon-chevron-down:before{content:"\e114";}
+.glyphicon-retweet:before{content:"\e115";}
+.glyphicon-shopping-cart:before{content:"\e116";}
+.glyphicon-folder-close:before{content:"\e117";}
+.glyphicon-folder-open:before{content:"\e118";}
+.glyphicon-resize-vertical:before{content:"\e119";}
+.glyphicon-resize-horizontal:before{content:"\e120";}
+.glyphicon-hdd:before{content:"\e121";}
+.glyphicon-bullhorn:before{content:"\e122";}
+.glyphicon-certificate:before{content:"\e124";}
+.glyphicon-thumbs-up:before{content:"\e125";}
+.glyphicon-thumbs-down:before{content:"\e126";}
+.glyphicon-hand-right:before{content:"\e127";}
+.glyphicon-hand-left:before{content:"\e128";}
+.glyphicon-hand-up:before{content:"\e129";}
+.glyphicon-hand-down:before{content:"\e130";}
+.glyphicon-circle-arrow-right:before{content:"\e131";}
+.glyphicon-circle-arrow-left:before{content:"\e132";}
+.glyphicon-circle-arrow-up:before{content:"\e133";}
+.glyphicon-circle-arrow-down:before{content:"\e134";}
+.glyphicon-globe:before{content:"\e135";}
+.glyphicon-tasks:before{content:"\e137";}
+.glyphicon-filter:before{content:"\e138";}
+.glyphicon-fullscreen:before{content:"\e140";}
+.glyphicon-dashboard:before{content:"\e141";}
+.glyphicon-heart-empty:before{content:"\e143";}
+.glyphicon-link:before{content:"\e144";}
+.glyphicon-phone:before{content:"\e145";}
+.glyphicon-usd:before{content:"\e148";}
+.glyphicon-gbp:before{content:"\e149";}
+.glyphicon-sort:before{content:"\e150";}
+.glyphicon-sort-by-alphabet:before{content:"\e151";}
+.glyphicon-sort-by-alphabet-alt:before{content:"\e152";}
+.glyphicon-sort-by-order:before{content:"\e153";}
+.glyphicon-sort-by-order-alt:before{content:"\e154";}
+.glyphicon-sort-by-attributes:before{content:"\e155";}
+.glyphicon-sort-by-attributes-alt:before{content:"\e156";}
+.glyphicon-unchecked:before{content:"\e157";}
+.glyphicon-expand:before{content:"\e158";}
+.glyphicon-collapse-down:before{content:"\e159";}
+.glyphicon-collapse-up:before{content:"\e160";}
+.glyphicon-log-in:before{content:"\e161";}
+.glyphicon-flash:before{content:"\e162";}
+.glyphicon-log-out:before{content:"\e163";}
+.glyphicon-new-window:before{content:"\e164";}
+.glyphicon-record:before{content:"\e165";}
+.glyphicon-save:before{content:"\e166";}
+.glyphicon-open:before{content:"\e167";}
+.glyphicon-saved:before{content:"\e168";}
+.glyphicon-import:before{content:"\e169";}
+.glyphicon-export:before{content:"\e170";}
+.glyphicon-send:before{content:"\e171";}
+.glyphicon-floppy-disk:before{content:"\e172";}
+.glyphicon-floppy-saved:before{content:"\e173";}
+.glyphicon-floppy-remove:before{content:"\e174";}
+.glyphicon-floppy-save:before{content:"\e175";}
+.glyphicon-floppy-open:before{content:"\e176";}
+.glyphicon-credit-card:before{content:"\e177";}
+.glyphicon-transfer:before{content:"\e178";}
+.glyphicon-cutlery:before{content:"\e179";}
+.glyphicon-header:before{content:"\e180";}
+.glyphicon-compressed:before{content:"\e181";}
+.glyphicon-earphone:before{content:"\e182";}
+.glyphicon-phone-alt:before{content:"\e183";}
+.glyphicon-tower:before{content:"\e184";}
+.glyphicon-stats:before{content:"\e185";}
+.glyphicon-sd-video:before{content:"\e186";}
+.glyphicon-hd-video:before{content:"\e187";}
+.glyphicon-subtitles:before{content:"\e188";}
+.glyphicon-sound-stereo:before{content:"\e189";}
+.glyphicon-sound-dolby:before{content:"\e190";}
+.glyphicon-sound-5-1:before{content:"\e191";}
+.glyphicon-sound-6-1:before{content:"\e192";}
+.glyphicon-sound-7-1:before{content:"\e193";}
+.glyphicon-copyright-mark:before{content:"\e194";}
+.glyphicon-registration-mark:before{content:"\e195";}
+.glyphicon-cloud-download:before{content:"\e197";}
+.glyphicon-cloud-upload:before{content:"\e198";}
+.glyphicon-tree-conifer:before{content:"\e199";}
+.glyphicon-tree-deciduous:before{content:"\e200";}
+.glyphicon-briefcase:before{content:"\1f4bc";}
+.glyphicon-calendar:before{content:"\1f4c5";}
+.glyphicon-pushpin:before{content:"\1f4cc";}
+.glyphicon-paperclip:before{content:"\1f4ce";}
+.glyphicon-camera:before{content:"\1f4f7";}
+.glyphicon-lock:before{content:"\1f512";}
+.glyphicon-bell:before{content:"\1f514";}
+.glyphicon-bookmark:before{content:"\1f516";}
+.glyphicon-fire:before{content:"\1f525";}
+.glyphicon-wrench:before{content:"\1f527";}
+</style>
+
+            <script>
+                L_NO_TOUCH = false;
+                L_DISABLE_3D = false;
+            </script>
+
+        
+</head>
+<body>
+    
+    
+            <div class="folium-map" id="map_b54e0d2307043123e1cf6a8c8ce9d023" ></div>
+        
+</body>
+<script>
+    
+    
+            var map_b54e0d2307043123e1cf6a8c8ce9d023 = L.map(
+                "map_b54e0d2307043123e1cf6a8c8ce9d023",
+                {
+                    center: [43.286438, -0.344366],
+                    crs: L.CRS.EPSG3857,
+                    ...{
+  "zoom": 13,
+  "zoomControl": true,
+  "preferCanvas": false,
+}
+
+                }
+            );
+            L.control.scale().addTo(map_b54e0d2307043123e1cf6a8c8ce9d023);
+
+            
+
+        
+    
+            var tile_layer_a3c542260e9ae6e108c7994c9b602988 = L.tileLayer(
+                "https://data.geopf.fr/wmts?SERVICE=WMTS\u0026REQUEST=GetTile\u0026VERSION=1.0.0\u0026LAYER=GEOGRAPHICALGRIDSYSTEMS.PLANIGNV2\u0026STYLE=normal\u0026FORMAT=image/png\u0026TILEMATRIXSET=PM\u0026TILEMATRIX={z}\u0026TILEROW={y}\u0026TILECOL={x}",
+                {
+  "minZoom": 0,
+  "maxZoom": 18,
+  "maxNativeZoom": 18,
+  "noWrap": false,
+  "attribution": "\u0026copy; \u003ca href=\"https://www.ign.fr/\"\u003eIGN\u003c/a\u003e - \u003ca href=\"https://cartes.gouv.fr/\"\u003eG\u00e9oplateforme\u003c/a\u003e",
+  "subdomains": "abc",
+  "detectRetina": false,
+  "tms": false,
+  "opacity": 1,
+}
+
+            );
+        
+    
+            tile_layer_a3c542260e9ae6e108c7994c9b602988.addTo(map_b54e0d2307043123e1cf6a8c8ce9d023);
+        
+    
+            var feature_group_0def401163db487b9a6b4554ef6bc6ef = L.featureGroup(
+                [],
+                {
+}
+            );
+        
+    
+            var poly_line_01c4ba791f260d3f4b3ee998f82a1b77 = L.polyline(
+                [[43.286394, -0.34437], [43.28643, -0.34377], [43.286849, -0.34411], [43.286896, -0.344719], [43.286721, -0.349101], [43.286768, -0.349927], [43.285905, -0.348577], [43.285839, -0.348636], [43.285781, -0.348525], [43.28556, -0.348904], [43.284544, -0.34996], [43.284393, -0.349802], [43.284129, -0.349841], [43.283958, -0.349761], [43.283592, -0.349445], [43.282982, -0.348036], [43.282518, -0.347248], [43.282037, -0.345586], [43.281197, -0.344326], [43.280739, -0.344075], [43.280725, -0.343642], [43.280208, -0.342641], [43.279637, -0.34192], [43.278937, -0.341652], [43.278516, -0.34073], [43.278085, -0.340281], [43.277892, -0.340187], [43.277367, -0.339208], [43.276895, -0.338787], [43.276824, -0.338402], [43.276612, -0.338158], [43.276564, -0.337914], [43.276129, -0.337131], [43.27586, -0.336764], [43.275476, -0.33656], [43.275278, -0.336254], [43.275031, -0.336089], [43.274783, -0.335499], [43.274125, -0.335265], [43.273362, -0.335141], [43.272462, -0.336288], [43.27275, -0.337089], [43.27227, -0.337764], [43.272515, -0.338372], [43.272798, -0.339463], [43.272807, -0.340348], [43.27272, -0.340638], [43.2719, -0.341539], [43.271336, -0.341987], [43.270538, -0.3422], [43.270148, -0.342741], [43.270189, -0.342798], [43.269329, -0.343885], [43.269139, -0.343923], [43.269241, -0.344599], [43.26945, -0.34517], [43.270946, -0.34671], [43.2714, -0.34734], [43.271958, -0.347845], [43.273541, -0.349917], [43.273971, -0.351598], [43.273474, -0.352193], [43.27318, -0.352359], [43.272299, -0.353406], [43.272257, -0.353631], [43.272508, -0.354468], [43.272593, -0.355331], [43.273446, -0.356671], [43.273544, -0.356991], [43.273637, -0.357552], [43.273682, -0.35868], [43.273864, -0.35908], [43.274008, -0.359], [43.274234, -0.359212], [43.274882, -0.36029], [43.277352, -0.358251], [43.278414, -0.357081], [43.278787, -0.357827], [43.27899, -0.357646], [43.279314, -0.358105], [43.279402, -0.358026], [43.279567, -0.358272], [43.279581, -0.35804], [43.280158, -0.357495], [43.280151, -0.357092], [43.280374, -0.356884], [43.28056, -0.357253], [43.280825, -0.357355], [43.280937, -0.357575], [43.281076, -0.357609], [43.282173, -0.356732], [43.282652, -0.357092], [43.282766, -0.356924], [43.283214, -0.356647], [43.283488, -0.357745], [43.283641, -0.357732], [43.283835, -0.357876], [43.283867, -0.357608], [43.284143, -0.357053], [43.284279, -0.355776], [43.284323, -0.35452], [43.284565, -0.353653], [43.284883, -0.353018], [43.28503, -0.352407], [43.284994, -0.35209], [43.284711, -0.351337], [43.284579, -0.350286], [43.284614, -0.350076], [43.284544, -0.34996], [43.28556, -0.348904], [43.28624, -0.34981], [43.286404, -0.351028], [43.286608, -0.351583], [43.287041, -0.351969], [43.287187, -0.351895], [43.287281, -0.351667], [43.287544, -0.350674], [43.287555, -0.350579], [43.28703, -0.350122], [43.286779, -0.35025], [43.286512, -0.348791], [43.286145, -0.34738], [43.286089, -0.346521], [43.286418, -0.346544], [43.286508, -0.346257], [43.286521, -0.345298], [43.286394, -0.34437]],
+                {
+  "stroke": true,
+  "color": "#d13434",
+  "weight": 4,
+  "opacity": 0.85,
+  "lineCap": "round",
+  "lineJoin": "round",
+  "dashArray": null,
+  "dashOffset": null,
+  "fill": false,
+  "fillColor": "#d13434",
+  "fillOpacity": 0.2,
+  "fillRule": "evenodd",
+  "bubblingMouseEvents": true,
+  "smoothFactor": 1.0,
+  "noClip": false,
+}
+            ).addTo(feature_group_0def401163db487b9a6b4554ef6bc6ef);
+        
+    
+        var popup_6994b221c120141a8f90d32a1c5a2822 = L.popup({
+  "maxWidth": "100%",
+});
+
+        
+        
+        
+        
+        
+            var html_ca170b7d34f3098516056c5a3d5c3214 = $(`<div id="html_ca170b7d34f3098516056c5a3d5c3214" style="width: 100.0%; height: 100.0%;"><b>Loop seed 2 (8.8 km)</b><br>Distance: 8.83 km; climb: 60 m; larger roads: 3.75 km (43%); unknown surface: 3.17 km (36%). Surface: Unknown 3.17 km (36%); Asphalt 1.84 km (21%); Ground 1.61 km (18%); Gravel 1.48 km (17%); Dirt 0.34 km (4%); Compacted gravel 0.25 km (3%); Wood 0.14 km (2%); Concrete 0.01 km (0%). Waytype: Pedestrian 3.74 km (42%); Street 3.53 km (40%); Path 0.70 km (8%); Track 0.61 km (7%); Road 0.19 km (2%); Steps 0.03 km (0%); State road 0.03 km (0%).</div>`)[0];
+            
+                popup_6994b221c120141a8f90d32a1c5a2822.setContent(html_ca170b7d34f3098516056c5a3d5c3214);
+            
+        
+        
+        
+
+        poly_line_01c4ba791f260d3f4b3ee998f82a1b77.bindPopup(popup_6994b221c120141a8f90d32a1c5a2822)
+        ;
+
+        
+        
+        
+    
+    
+            var marker_c346a069bba8198b6800c9ec126ed29d = L.marker(
+                [43.286394, -0.34437],
+                {
+}
+            ).addTo(feature_group_0def401163db487b9a6b4554ef6bc6ef);
+        
+    
+        var popup_7b2c4fc99246d55491e066db518e632d = L.popup({
+  "maxWidth": "100%",
+});
+
+        
+        
+        
+        
+        
+            var html_e6cda0e2915e57a3def1bd7998775aa7 = $(`<div id="html_e6cda0e2915e57a3def1bd7998775aa7" style="width: 100.0%; height: 100.0%;"><b>Loop seed 2 (8.8 km)</b><br>Distance: 8.83 km; climb: 60 m; larger roads: 3.75 km (43%); unknown surface: 3.17 km (36%). Surface: Unknown 3.17 km (36%); Asphalt 1.84 km (21%); Ground 1.61 km (18%); Gravel 1.48 km (17%); Dirt 0.34 km (4%); Compacted gravel 0.25 km (3%); Wood 0.14 km (2%); Concrete 0.01 km (0%). Waytype: Pedestrian 3.74 km (42%); Street 3.53 km (40%); Path 0.70 km (8%); Track 0.61 km (7%); Road 0.19 km (2%); Steps 0.03 km (0%); State road 0.03 km (0%).</div>`)[0];
+            
+                popup_7b2c4fc99246d55491e066db518e632d.setContent(html_e6cda0e2915e57a3def1bd7998775aa7);
+            
+        
+        
+        
+
+        marker_c346a069bba8198b6800c9ec126ed29d.bindPopup(popup_7b2c4fc99246d55491e066db518e632d)
+        ;
+
+        
+        
+        
+    
+    
+            marker_c346a069bba8198b6800c9ec126ed29d.bindTooltip(
+                `<div>
+                     Loop seed 2 (8.8 km)
+                 </div>`,
+                {
+  "sticky": true,
+}
+            );
+        
+    
+            feature_group_0def401163db487b9a6b4554ef6bc6ef.addTo(map_b54e0d2307043123e1cf6a8c8ce9d023);
+        
+    
+            var feature_group_c40f70bf8e773a682f8e016ba95e79ea = L.featureGroup(
+                [],
+                {
+}
+            );
+        
+    
+            var poly_line_3659d904ee134f435eed53f849ffde20 = L.polyline(
+                [[43.286394, -0.34437], [43.28643, -0.34377], [43.286849, -0.34411], [43.28666, -0.343289], [43.286636, -0.342371], [43.286807, -0.343115], [43.287361, -0.344736], [43.287941, -0.344851], [43.288165, -0.344427], [43.28826, -0.344515], [43.288325, -0.344425], [43.288304, -0.344247], [43.289045, -0.343533], [43.28916, -0.34322], [43.289272, -0.342371], [43.289633, -0.342424], [43.290827, -0.341843], [43.291004, -0.341648], [43.291263, -0.341782], [43.291408, -0.341313], [43.291459, -0.340803], [43.291547, -0.340666], [43.290926, -0.3394], [43.291244, -0.339311], [43.292212, -0.338455], [43.292827, -0.337774], [43.29318, -0.339005], [43.294666, -0.338483], [43.294897, -0.338618], [43.294678, -0.340358], [43.294897, -0.338618], [43.294666, -0.338483], [43.29318, -0.339005], [43.292827, -0.337774], [43.294002, -0.336444], [43.294361, -0.33612], [43.294637, -0.336075], [43.294423, -0.335116], [43.294637, -0.333351], [43.294427, -0.33217], [43.294514, -0.331206], [43.293903, -0.328271], [43.293881, -0.327098], [43.293614, -0.327046], [43.293539, -0.326762], [43.293423, -0.326782], [43.292722, -0.32946], [43.292464, -0.330119], [43.292008, -0.330808], [43.291613, -0.331174], [43.29138, -0.331308], [43.291224, -0.331265], [43.290396, -0.327098], [43.29045, -0.326124], [43.290035, -0.325896], [43.289841, -0.325219], [43.289529, -0.324871], [43.288972, -0.325036], [43.288492, -0.324519], [43.288112, -0.322527], [43.287876, -0.322988], [43.28767, -0.3231], [43.287387, -0.323078], [43.287121, -0.322904], [43.285598, -0.322809], [43.285466, -0.322222], [43.285068, -0.32118], [43.285042, -0.320595], [43.284878, -0.32055], [43.284864, -0.320649], [43.284571, -0.3208], [43.284449, -0.320383], [43.284365, -0.320335], [43.283709, -0.320601], [43.283631, -0.320732], [43.283838, -0.321473], [43.284372, -0.32279], [43.284422, -0.323198], [43.283502, -0.323938], [43.283473, -0.324458], [43.282538, -0.325717], [43.28179, -0.326142], [43.280718, -0.326204], [43.280917, -0.327143], [43.281192, -0.327731], [43.281408, -0.328597], [43.280438, -0.329053], [43.280774, -0.330111], [43.280836, -0.330796], [43.280909, -0.330977], [43.281143, -0.330862], [43.281366, -0.331459], [43.282136, -0.331017], [43.282069, -0.330689], [43.281867, -0.33048], [43.280909, -0.330977], [43.280669, -0.329785], [43.280412, -0.329899], [43.280378, -0.329999], [43.281059, -0.333394], [43.280974, -0.33356], [43.280669, -0.333754], [43.280752, -0.33449], [43.280722, -0.33534], [43.280863, -0.337218], [43.280843, -0.337778], [43.281286, -0.340642], [43.281704, -0.341499], [43.282413, -0.34267], [43.282639, -0.343462], [43.28276, -0.343528], [43.283037, -0.343451], [43.283402, -0.344385], [43.283499, -0.344308], [43.284117, -0.345455], [43.283832, -0.345742], [43.284522, -0.346825], [43.284676, -0.346497], [43.284758, -0.346654], [43.284892, -0.346497], [43.284921, -0.345896], [43.285017, -0.345597], [43.285013, -0.345097], [43.285136, -0.345045], [43.285268, -0.344425], [43.285759, -0.343232], [43.286004, -0.343733], [43.286199, -0.34366], [43.28643, -0.34377], [43.286394, -0.34437]],
+                {
+  "stroke": true,
+  "color": "#3462d1",
+  "weight": 4,
+  "opacity": 0.85,
+  "lineCap": "round",
+  "lineJoin": "round",
+  "dashArray": null,
+  "dashOffset": null,
+  "fill": false,
+  "fillColor": "#3462d1",
+  "fillOpacity": 0.2,
+  "fillRule": "evenodd",
+  "bubblingMouseEvents": true,
+  "smoothFactor": 1.0,
+  "noClip": false,
+}
+            ).addTo(feature_group_c40f70bf8e773a682f8e016ba95e79ea);
+        
+    
+        var popup_41d8fef443c76492151b7703736285c8 = L.popup({
+  "maxWidth": "100%",
+});
+
+        
+        
+        
+        
+        
+            var html_4bf6af1b9dbf8dc8896395c32df7d014 = $(`<div id="html_4bf6af1b9dbf8dc8896395c32df7d014" style="width: 100.0%; height: 100.0%;"><b>Loop seed 3 (9.4 km)</b><br>Distance: 9.37 km; climb: 84 m; larger roads: 6.51 km (69%); unknown surface: 5.45 km (58%). Surface: Unknown 5.45 km (58%); Asphalt 3.35 km (36%); Dirt 0.27 km (3%); Ground 0.22 km (2%); Compacted gravel 0.08 km (1%). Waytype: Street 4.01 km (43%); Road 2.04 km (22%); Track 1.51 km (16%); Pedestrian 0.79 km (8%); State road 0.47 km (5%); Path 0.42 km (4%); Steps 0.14 km (2%).</div>`)[0];
+            
+                popup_41d8fef443c76492151b7703736285c8.setContent(html_4bf6af1b9dbf8dc8896395c32df7d014);
+            
+        
+        
+        
+
+        poly_line_3659d904ee134f435eed53f849ffde20.bindPopup(popup_41d8fef443c76492151b7703736285c8)
+        ;
+
+        
+        
+        
+    
+    
+            var marker_8cc1c0b137b0b4d285e44fba0d484968 = L.marker(
+                [43.286394, -0.34437],
+                {
+}
+            ).addTo(feature_group_c40f70bf8e773a682f8e016ba95e79ea);
+        
+    
+        var popup_fe9b28bd0e872fb1993c3e8db610dda9 = L.popup({
+  "maxWidth": "100%",
+});
+
+        
+        
+        
+        
+        
+            var html_4bc425a6f761a32d7113e4a79510b140 = $(`<div id="html_4bc425a6f761a32d7113e4a79510b140" style="width: 100.0%; height: 100.0%;"><b>Loop seed 3 (9.4 km)</b><br>Distance: 9.37 km; climb: 84 m; larger roads: 6.51 km (69%); unknown surface: 5.45 km (58%). Surface: Unknown 5.45 km (58%); Asphalt 3.35 km (36%); Dirt 0.27 km (3%); Ground 0.22 km (2%); Compacted gravel 0.08 km (1%). Waytype: Street 4.01 km (43%); Road 2.04 km (22%); Track 1.51 km (16%); Pedestrian 0.79 km (8%); State road 0.47 km (5%); Path 0.42 km (4%); Steps 0.14 km (2%).</div>`)[0];
+            
+                popup_fe9b28bd0e872fb1993c3e8db610dda9.setContent(html_4bc425a6f761a32d7113e4a79510b140);
+            
+        
+        
+        
+
+        marker_8cc1c0b137b0b4d285e44fba0d484968.bindPopup(popup_fe9b28bd0e872fb1993c3e8db610dda9)
+        ;
+
+        
+        
+        
+    
+    
+            marker_8cc1c0b137b0b4d285e44fba0d484968.bindTooltip(
+                `<div>
+                     Loop seed 3 (9.4 km)
+                 </div>`,
+                {
+  "sticky": true,
+}
+            );
+        
+    
+            feature_group_c40f70bf8e773a682f8e016ba95e79ea.addTo(map_b54e0d2307043123e1cf6a8c8ce9d023);
+        
+    
+            var feature_group_7aac9370d17a315ff4cd2b7b9dccb487 = L.featureGroup(
+                [],
+                {
+}
+            );
+        
+    
+            var poly_line_bcc71c4f550323769d673a4acb7b0031 = L.polyline(
+                [[43.286394, -0.34437], [43.28643, -0.34377], [43.286849, -0.34411], [43.286896, -0.344719], [43.286721, -0.349101], [43.286768, -0.349927], [43.288222, -0.351136], [43.288749, -0.352441], [43.288902, -0.352454], [43.289744, -0.35419], [43.290159, -0.355433], [43.290261, -0.354978], [43.290918, -0.353545], [43.291684, -0.35389], [43.292016, -0.353322], [43.292254, -0.353522], [43.293027, -0.353652], [43.293164, -0.352596], [43.293825, -0.351418], [43.294049, -0.351298], [43.294643, -0.351407], [43.294714, -0.350203], [43.293919, -0.350114], [43.29373, -0.347669], [43.295936, -0.347441], [43.296075, -0.346942], [43.296056, -0.345425], [43.296855, -0.345415], [43.296921, -0.345336], [43.296971, -0.344695], [43.297043, -0.344619], [43.298746, -0.344704], [43.298802, -0.345075], [43.300264, -0.344761], [43.30002, -0.34317], [43.300283, -0.342919], [43.301202, -0.342655], [43.301463, -0.342427], [43.301392, -0.342336], [43.300904, -0.342507], [43.300022, -0.341582], [43.299955, -0.341626], [43.299882, -0.341472], [43.299641, -0.340043], [43.299723, -0.339984], [43.299435, -0.337989], [43.299099, -0.33639], [43.298927, -0.334273], [43.298928, -0.332844], [43.298605, -0.333036], [43.298479, -0.332475], [43.298391, -0.330936], [43.298908, -0.330917], [43.298887, -0.328067], [43.29856, -0.327751], [43.297973, -0.327544], [43.297107, -0.327695], [43.2969, -0.326667], [43.297166, -0.326348], [43.296819, -0.324628], [43.296468, -0.324311], [43.296362, -0.323621], [43.296375, -0.322743], [43.296695, -0.322496], [43.296486, -0.322308], [43.296397, -0.321093], [43.295836, -0.320958], [43.295701, -0.32169], [43.295379, -0.321718], [43.295176, -0.32117], [43.295043, -0.321187], [43.294921, -0.321366], [43.294658, -0.322283], [43.294261, -0.323223], [43.292501, -0.329769], [43.292464, -0.330119], [43.292008, -0.330808], [43.291613, -0.331174], [43.29138, -0.331308], [43.291103, -0.331297], [43.291044, -0.331466], [43.290865, -0.331596], [43.291078, -0.331586], [43.291295, -0.331857], [43.291333, -0.332984], [43.291166, -0.334624], [43.291279, -0.336593], [43.291028, -0.336875], [43.290131, -0.336865], [43.289988, -0.33695], [43.28979, -0.337326], [43.289639, -0.338186], [43.289679, -0.33926], [43.289769, -0.339733], [43.289359, -0.34086], [43.289272, -0.342371], [43.28916, -0.34322], [43.289045, -0.343533], [43.288304, -0.344247], [43.288325, -0.344425], [43.28826, -0.344515], [43.288165, -0.344427], [43.287941, -0.344851], [43.287361, -0.344736], [43.286807, -0.343115], [43.286636, -0.342371], [43.286758, -0.340733], [43.286469, -0.340879], [43.286527, -0.34144], [43.286394, -0.34437]],
+                {
+  "stroke": true,
+  "color": "#90d134",
+  "weight": 4,
+  "opacity": 0.85,
+  "lineCap": "round",
+  "lineJoin": "round",
+  "dashArray": null,
+  "dashOffset": null,
+  "fill": false,
+  "fillColor": "#90d134",
+  "fillOpacity": 0.2,
+  "fillRule": "evenodd",
+  "bubblingMouseEvents": true,
+  "smoothFactor": 1.0,
+  "noClip": false,
+}
+            ).addTo(feature_group_7aac9370d17a315ff4cd2b7b9dccb487);
+        
+    
+        var popup_1e9b8e78ebb4a7252f2ed3c7ffce28c7 = L.popup({
+  "maxWidth": "100%",
+});
+
+        
+        
+        
+        
+        
+            var html_f724ceca6b6ffa1393cca3452a06e58f = $(`<div id="html_f724ceca6b6ffa1393cca3452a06e58f" style="width: 100.0%; height: 100.0%;"><b>Loop seed 6 (9.2 km)</b><br>Distance: 9.16 km; climb: 82 m; larger roads: 7.61 km (83%); unknown surface: 2.64 km (29%). Surface: Asphalt 6.21 km (68%); Unknown 2.64 km (29%); Dirt 0.27 km (3%); Gravel 0.04 km (0%). Waytype: Street 5.52 km (60%); Road 1.75 km (19%); Path 0.83 km (9%); Pedestrian 0.54 km (6%); State road 0.35 km (4%); Track 0.13 km (1%); Steps 0.04 km (0%).</div>`)[0];
+            
+                popup_1e9b8e78ebb4a7252f2ed3c7ffce28c7.setContent(html_f724ceca6b6ffa1393cca3452a06e58f);
+            
+        
+        
+        
+
+        poly_line_bcc71c4f550323769d673a4acb7b0031.bindPopup(popup_1e9b8e78ebb4a7252f2ed3c7ffce28c7)
+        ;
+
+        
+        
+        
+    
+    
+            var marker_75db25bd6b26fadda60fa3db8c01753c = L.marker(
+                [43.286394, -0.34437],
+                {
+}
+            ).addTo(feature_group_7aac9370d17a315ff4cd2b7b9dccb487);
+        
+    
+        var popup_ee302b4948ec44be71a8993cb591df7f = L.popup({
+  "maxWidth": "100%",
+});
+
+        
+        
+        
+        
+        
+            var html_4592cba94788c3310457069604994c3b = $(`<div id="html_4592cba94788c3310457069604994c3b" style="width: 100.0%; height: 100.0%;"><b>Loop seed 6 (9.2 km)</b><br>Distance: 9.16 km; climb: 82 m; larger roads: 7.61 km (83%); unknown surface: 2.64 km (29%). Surface: Asphalt 6.21 km (68%); Unknown 2.64 km (29%); Dirt 0.27 km (3%); Gravel 0.04 km (0%). Waytype: Street 5.52 km (60%); Road 1.75 km (19%); Path 0.83 km (9%); Pedestrian 0.54 km (6%); State road 0.35 km (4%); Track 0.13 km (1%); Steps 0.04 km (0%).</div>`)[0];
+            
+                popup_ee302b4948ec44be71a8993cb591df7f.setContent(html_4592cba94788c3310457069604994c3b);
+            
+        
+        
+        
+
+        marker_75db25bd6b26fadda60fa3db8c01753c.bindPopup(popup_ee302b4948ec44be71a8993cb591df7f)
+        ;
+
+        
+        
+        
+    
+    
+            marker_75db25bd6b26fadda60fa3db8c01753c.bindTooltip(
+                `<div>
+                     Loop seed 6 (9.2 km)
+                 </div>`,
+                {
+  "sticky": true,
+}
+            );
+        
+    
+            feature_group_7aac9370d17a315ff4cd2b7b9dccb487.addTo(map_b54e0d2307043123e1cf6a8c8ce9d023);
+        
+    
+            var feature_group_debddcd35bc909792e6232903db64708 = L.featureGroup(
+                [],
+                {
+}
+            );
+        
+    
+            var poly_line_cfebc4558678bb3dc743ce7966021524 = L.polyline(
+                [[43.286394, -0.34437], [43.28643, -0.34377], [43.286849, -0.34411], [43.286896, -0.344719], [43.286721, -0.349101], [43.286768, -0.349927], [43.285905, -0.348577], [43.285839, -0.348636], [43.285781, -0.348525], [43.28556, -0.348904], [43.284544, -0.34996], [43.284393, -0.349802], [43.284129, -0.349841], [43.283887, -0.349734], [43.283358, -0.349829], [43.283273, -0.349915], [43.283224, -0.350759], [43.28305, -0.351221], [43.283228, -0.351912], [43.283209, -0.352442], [43.282084, -0.35267], [43.281657, -0.352493], [43.281188, -0.352118], [43.280993, -0.352272], [43.280385, -0.352351], [43.279873, -0.352634], [43.278045, -0.351195], [43.277117, -0.349389], [43.275757, -0.350297], [43.276147, -0.350937], [43.275882, -0.351258], [43.27599, -0.351466], [43.275875, -0.351674], [43.276124, -0.352151], [43.275884, -0.352699], [43.275821, -0.353538], [43.275566, -0.354582], [43.27563, -0.354908], [43.275961, -0.355435], [43.275924, -0.355477], [43.276757, -0.356817], [43.278074, -0.359786], [43.277843, -0.360136], [43.277645, -0.360264], [43.277843, -0.360136], [43.278074, -0.359786], [43.278335, -0.360252], [43.278539, -0.360292], [43.278855, -0.360189], [43.278939, -0.360346], [43.278934, -0.360672], [43.279677, -0.36083], [43.280106, -0.361552], [43.281358, -0.360422], [43.281474, -0.360297], [43.281515, -0.360085], [43.28185, -0.359954], [43.282015, -0.359417], [43.282496, -0.359125], [43.282602, -0.35872], [43.282562, -0.358437], [43.28313, -0.358083], [43.283239, -0.358096], [43.283429, -0.357946], [43.283488, -0.357745], [43.283641, -0.357732], [43.283835, -0.357876], [43.28414, -0.359042], [43.283925, -0.360077], [43.284177, -0.360943], [43.283641, -0.361846], [43.283634, -0.362141], [43.284298, -0.36455], [43.284672, -0.365512], [43.285128, -0.365993], [43.285331, -0.366604], [43.286263, -0.364882], [43.28601, -0.363708], [43.285917, -0.362322], [43.286038, -0.361895], [43.286045, -0.36127], [43.286276, -0.360354], [43.286302, -0.359759], [43.286903, -0.359571], [43.287425, -0.359137], [43.287602, -0.358887], [43.287373, -0.356951], [43.287029, -0.355367], [43.28694, -0.3546], [43.287272, -0.354613], [43.287767, -0.355025], [43.287989, -0.355338], [43.28858, -0.355673], [43.288738, -0.355434], [43.288814, -0.355531], [43.289368, -0.354709], [43.289604, -0.355098], [43.289936, -0.354724], [43.290159, -0.355433], [43.290261, -0.354978], [43.290918, -0.353545], [43.291121, -0.353618], [43.291121, -0.353924], [43.291208, -0.354061], [43.29145, -0.354161], [43.291455, -0.354244], [43.291324, -0.354458], [43.291259, -0.354446], [43.291208, -0.354061], [43.291121, -0.353924], [43.291121, -0.353618], [43.291268, -0.3537], [43.2913, -0.353365], [43.290953, -0.353357], [43.291024, -0.352985], [43.291228, -0.352512], [43.29017, -0.35234], [43.290217, -0.351722], [43.29012, -0.351482], [43.289171, -0.352101], [43.288902, -0.352454], [43.288749, -0.352441], [43.288222, -0.351136], [43.288101, -0.350985], [43.28703, -0.350122], [43.286779, -0.35025], [43.286512, -0.348791], [43.286145, -0.34738], [43.286089, -0.346521], [43.286418, -0.346544], [43.286508, -0.346257], [43.286521, -0.345298], [43.286394, -0.34437]],
+                {
+  "stroke": true,
+  "color": "#d134be",
+  "weight": 4,
+  "opacity": 0.85,
+  "lineCap": "round",
+  "lineJoin": "round",
+  "dashArray": null,
+  "dashOffset": null,
+  "fill": false,
+  "fillColor": "#d134be",
+  "fillOpacity": 0.2,
+  "fillRule": "evenodd",
+  "bubblingMouseEvents": true,
+  "smoothFactor": 1.0,
+  "noClip": false,
+}
+            ).addTo(feature_group_debddcd35bc909792e6232903db64708);
+        
+    
+        var popup_62281bb7af6a9b5cf0b0ac7f66fdc6e8 = L.popup({
+  "maxWidth": "100%",
+});
+
+        
+        
+        
+        
+        
+            var html_9ee1a1b62f496abcc958b4aeb6ed1cdd = $(`<div id="html_9ee1a1b62f496abcc958b4aeb6ed1cdd" style="width: 100.0%; height: 100.0%;"><b>Loop seed 7 (8.4 km)</b><br>Distance: 8.38 km; climb: 58 m; larger roads: 4.44 km (53%); unknown surface: 2.86 km (34%). Surface: Asphalt 3.63 km (43%); Unknown 2.86 km (34%); Compacted gravel 0.83 km (10%); Dirt 0.52 km (6%); Gravel 0.31 km (4%); Concrete 0.11 km (1%); Wood 0.10 km (1%); Ground 0.02 km (0%); Metal 0.01 km (0%). Waytype: Street 3.56 km (42%); Path 1.79 km (21%); Pedestrian 1.73 km (21%); Road 0.84 km (10%); Track 0.40 km (5%); State road 0.04 km (0%); Steps 0.02 km (0%).</div>`)[0];
+            
+                popup_62281bb7af6a9b5cf0b0ac7f66fdc6e8.setContent(html_9ee1a1b62f496abcc958b4aeb6ed1cdd);
+            
+        
+        
+        
+
+        poly_line_cfebc4558678bb3dc743ce7966021524.bindPopup(popup_62281bb7af6a9b5cf0b0ac7f66fdc6e8)
+        ;
+
+        
+        
+        
+    
+    
+            var marker_2f29d5dbdf1f7e28e2ff65d7c775ea3c = L.marker(
+                [43.286394, -0.34437],
+                {
+}
+            ).addTo(feature_group_debddcd35bc909792e6232903db64708);
+        
+    
+        var popup_6dcb4e5e7cd84622d7a1d19254ee90cd = L.popup({
+  "maxWidth": "100%",
+});
+
+        
+        
+        
+        
+        
+            var html_b903e900088e27ee40a519ea93e86471 = $(`<div id="html_b903e900088e27ee40a519ea93e86471" style="width: 100.0%; height: 100.0%;"><b>Loop seed 7 (8.4 km)</b><br>Distance: 8.38 km; climb: 58 m; larger roads: 4.44 km (53%); unknown surface: 2.86 km (34%). Surface: Asphalt 3.63 km (43%); Unknown 2.86 km (34%); Compacted gravel 0.83 km (10%); Dirt 0.52 km (6%); Gravel 0.31 km (4%); Concrete 0.11 km (1%); Wood 0.10 km (1%); Ground 0.02 km (0%); Metal 0.01 km (0%). Waytype: Street 3.56 km (42%); Path 1.79 km (21%); Pedestrian 1.73 km (21%); Road 0.84 km (10%); Track 0.40 km (5%); State road 0.04 km (0%); Steps 0.02 km (0%).</div>`)[0];
+            
+                popup_6dcb4e5e7cd84622d7a1d19254ee90cd.setContent(html_b903e900088e27ee40a519ea93e86471);
+            
+        
+        
+        
+
+        marker_2f29d5dbdf1f7e28e2ff65d7c775ea3c.bindPopup(popup_6dcb4e5e7cd84622d7a1d19254ee90cd)
+        ;
+
+        
+        
+        
+    
+    
+            marker_2f29d5dbdf1f7e28e2ff65d7c775ea3c.bindTooltip(
+                `<div>
+                     Loop seed 7 (8.4 km)
+                 </div>`,
+                {
+  "sticky": true,
+}
+            );
+        
+    
+            feature_group_debddcd35bc909792e6232903db64708.addTo(map_b54e0d2307043123e1cf6a8c8ce9d023);
+        
+    
+            var feature_group_2ed006e3bb8a4f9048643c630021b995 = L.featureGroup(
+                [],
+                {
+}
+            );
+        
+    
+            var poly_line_13813d0b1818bc5c1f8262e9ac9ab654 = L.polyline(
+                [[43.286394, -0.34437], [43.28643, -0.34377], [43.286199, -0.34366], [43.286004, -0.343733], [43.285759, -0.343232], [43.285838, -0.342539], [43.285664, -0.34152], [43.28543, -0.341698], [43.285333, -0.342442], [43.285388, -0.342624], [43.285113, -0.343201], [43.284989, -0.3438], [43.285005, -0.344275], [43.284809, -0.344951], [43.284717, -0.346831], [43.284453, -0.348667], [43.284405, -0.349938], [43.284599, -0.352177], [43.284591, -0.352752], [43.284424, -0.353657], [43.284023, -0.35463], [43.283475, -0.355349], [43.281035, -0.35727], [43.280937, -0.357507], [43.280937, -0.357575], [43.281129, -0.357588], [43.282173, -0.356732], [43.282652, -0.357092], [43.282766, -0.356924], [43.283214, -0.356647], [43.283488, -0.357745], [43.283641, -0.357732], [43.283835, -0.357876], [43.28414, -0.359042], [43.283925, -0.360077], [43.284177, -0.360943], [43.283641, -0.361846], [43.283634, -0.362141], [43.284298, -0.36455], [43.284672, -0.365512], [43.285128, -0.365993], [43.285331, -0.366604], [43.286263, -0.364882], [43.28601, -0.363708], [43.285917, -0.362322], [43.286038, -0.361895], [43.286045, -0.36127], [43.286276, -0.360354], [43.286302, -0.359759], [43.286596, -0.359727], [43.287136, -0.359377], [43.287198, -0.359437], [43.287536, -0.360158], [43.288131, -0.361063], [43.287874, -0.361532], [43.288139, -0.362471], [43.287874, -0.361532], [43.288131, -0.361063], [43.288341, -0.361069], [43.289449, -0.360611], [43.28957, -0.360645], [43.289809, -0.361113], [43.289901, -0.361021], [43.290166, -0.361206], [43.290804, -0.361747], [43.290825, -0.361952], [43.291373, -0.362404], [43.292027, -0.363561], [43.292424, -0.36367], [43.292155, -0.364821], [43.292952, -0.364974], [43.293171, -0.364799], [43.293277, -0.363876], [43.293357, -0.363694], [43.293487, -0.36363], [43.293479, -0.363556], [43.293645, -0.363555], [43.2939, -0.3637], [43.29388, -0.363956], [43.293929, -0.363966], [43.294049, -0.362968], [43.294572, -0.36304], [43.294887, -0.362725], [43.29517, -0.362074], [43.295133, -0.362027], [43.295587, -0.360613], [43.29579, -0.360528], [43.295728, -0.36025], [43.295912, -0.359834], [43.29633, -0.359384], [43.296586, -0.358658], [43.296771, -0.358589], [43.296786, -0.357124], [43.296903, -0.356674], [43.296235, -0.356374], [43.296275, -0.353537], [43.296088, -0.353604], [43.295931, -0.354201], [43.295868, -0.35399], [43.295743, -0.354287], [43.295728, -0.354123], [43.295595, -0.353985], [43.295279, -0.354066], [43.294561, -0.353941], [43.294763, -0.351702], [43.294643, -0.351407], [43.293941, -0.351319], [43.293903, -0.351138], [43.293925, -0.349886], [43.29373, -0.347669], [43.295936, -0.347441], [43.296075, -0.346942], [43.296011, -0.344809], [43.296045, -0.344716], [43.296226, -0.344698], [43.296024, -0.343784], [43.295818, -0.343663], [43.296024, -0.343784], [43.296094, -0.343968], [43.296291, -0.345279], [43.296921, -0.345336], [43.296855, -0.345415], [43.296056, -0.345425], [43.296075, -0.346942], [43.295936, -0.347441], [43.29373, -0.347669], [43.292963, -0.347417], [43.29272, -0.347425], [43.292429, -0.347736], [43.291143, -0.348507], [43.2908, -0.348627], [43.290713, -0.348756], [43.290531, -0.348674], [43.290223, -0.348745], [43.289734, -0.349388], [43.289252, -0.349536], [43.288647, -0.3499], [43.28754, -0.350178], [43.287555, -0.350579], [43.286995, -0.350044], [43.286686, -0.349879], [43.286512, -0.348791], [43.286145, -0.34738], [43.286089, -0.346521], [43.286418, -0.346544], [43.286508, -0.346257], [43.286521, -0.345298], [43.286394, -0.34437]],
+                {
+  "stroke": true,
+  "color": "#34d1b7",
+  "weight": 4,
+  "opacity": 0.85,
+  "lineCap": "round",
+  "lineJoin": "round",
+  "dashArray": null,
+  "dashOffset": null,
+  "fill": false,
+  "fillColor": "#34d1b7",
+  "fillOpacity": 0.2,
+  "fillRule": "evenodd",
+  "bubblingMouseEvents": true,
+  "smoothFactor": 1.0,
+  "noClip": false,
+}
+            ).addTo(feature_group_2ed006e3bb8a4f9048643c630021b995);
+        
+    
+        var popup_0ecc7af1b5b7e5eb8445b5581e64d632 = L.popup({
+  "maxWidth": "100%",
+});
+
+        
+        
+        
+        
+        
+            var html_3e160513d761313b1fca5a46691bc126 = $(`<div id="html_3e160513d761313b1fca5a46691bc126" style="width: 100.0%; height: 100.0%;"><b>Loop seed 8 (9.9 km)</b><br>Distance: 9.90 km; climb: 131 m; larger roads: 5.26 km (53%); unknown surface: 4.08 km (41%). Surface: Unknown 4.08 km (41%); Asphalt 3.62 km (37%); Compacted gravel 1.03 km (10%); Dirt 0.48 km (5%); Gravel 0.39 km (4%); Concrete 0.28 km (3%); Wood 0.02 km (0%); Metal 0.01 km (0%). Waytype: Street 3.70 km (37%); Pedestrian 2.19 km (22%); Path 1.76 km (18%); State road 1.43 km (14%); Track 0.43 km (4%); Steps 0.27 km (3%); Road 0.12 km (1%).</div>`)[0];
+            
+                popup_0ecc7af1b5b7e5eb8445b5581e64d632.setContent(html_3e160513d761313b1fca5a46691bc126);
+            
+        
+        
+        
+
+        poly_line_13813d0b1818bc5c1f8262e9ac9ab654.bindPopup(popup_0ecc7af1b5b7e5eb8445b5581e64d632)
+        ;
+
+        
+        
+        
+    
+    
+            var marker_36c5ca793d38667ef4d91eb3eb9fd233 = L.marker(
+                [43.286394, -0.34437],
+                {
+}
+            ).addTo(feature_group_2ed006e3bb8a4f9048643c630021b995);
+        
+    
+        var popup_6a7d63366e38052fa9ea930784a6878e = L.popup({
+  "maxWidth": "100%",
+});
+
+        
+        
+        
+        
+        
+            var html_0c8ccfab8a52e6dd1a53236fc1133b39 = $(`<div id="html_0c8ccfab8a52e6dd1a53236fc1133b39" style="width: 100.0%; height: 100.0%;"><b>Loop seed 8 (9.9 km)</b><br>Distance: 9.90 km; climb: 131 m; larger roads: 5.26 km (53%); unknown surface: 4.08 km (41%). Surface: Unknown 4.08 km (41%); Asphalt 3.62 km (37%); Compacted gravel 1.03 km (10%); Dirt 0.48 km (5%); Gravel 0.39 km (4%); Concrete 0.28 km (3%); Wood 0.02 km (0%); Metal 0.01 km (0%). Waytype: Street 3.70 km (37%); Pedestrian 2.19 km (22%); Path 1.76 km (18%); State road 1.43 km (14%); Track 0.43 km (4%); Steps 0.27 km (3%); Road 0.12 km (1%).</div>`)[0];
+            
+                popup_6a7d63366e38052fa9ea930784a6878e.setContent(html_0c8ccfab8a52e6dd1a53236fc1133b39);
+            
+        
+        
+        
+
+        marker_36c5ca793d38667ef4d91eb3eb9fd233.bindPopup(popup_6a7d63366e38052fa9ea930784a6878e)
+        ;
+
+        
+        
+        
+    
+    
+            marker_36c5ca793d38667ef4d91eb3eb9fd233.bindTooltip(
+                `<div>
+                     Loop seed 8 (9.9 km)
+                 </div>`,
+                {
+  "sticky": true,
+}
+            );
+        
+    
+            feature_group_2ed006e3bb8a4f9048643c630021b995.addTo(map_b54e0d2307043123e1cf6a8c8ce9d023);
+        
+    
+            (function (map) {
+                // Without any points, e.g. when the data on the map is empty,
+                // there is nothing to fit. fitBounds would throw an error and
+                // stop the script that draws the rest of the map.
+                if (!L.latLngBounds([[43.269139, -0.366604], [43.301463, -0.320335]]).isValid()) {
+                    return;
+                }
+                function fit() {
+                    map.fitBounds(
+                        [[43.269139, -0.366604], [43.301463, -0.320335]],
+                        {}
+                    );
+                }
+                fit();
+                // A map that is hidden while it loads, like a notebook cell
+                // outside the viewport or an inactive tab, has no size yet,
+                // so fitBounds zooms all the way out. Fit again once the map
+                // gets a size.
+                var container = map.getContainer();
+                if (
+                    !(container.clientWidth && container.clientHeight)
+                    && typeof ResizeObserver !== "undefined"
+                ) {
+                    var observer = new ResizeObserver(function () {
+                        if (container.clientWidth && container.clientHeight) {
+                            observer.disconnect();
+                            map.invalidateSize();
+                            fit();
+                        }
+                    });
+                    observer.observe(container);
+                }
+            })(map_b54e0d2307043123e1cf6a8c8ce9d023);
+        
+    
+            var layer_control_8b1f9f4df8f7f1ac87f1dbf3b8e2c3fa_layers = {
+                base_layers : {
+                    "IGN Plan" : tile_layer_a3c542260e9ae6e108c7994c9b602988,
+                },
+                overlays :  {
+                    "Loop seed 2 (8.8 km)" : feature_group_0def401163db487b9a6b4554ef6bc6ef,
+                    "Loop seed 3 (9.4 km)" : feature_group_c40f70bf8e773a682f8e016ba95e79ea,
+                    "Loop seed 6 (9.2 km)" : feature_group_7aac9370d17a315ff4cd2b7b9dccb487,
+                    "Loop seed 7 (8.4 km)" : feature_group_debddcd35bc909792e6232903db64708,
+                    "Loop seed 8 (9.9 km)" : feature_group_2ed006e3bb8a4f9048643c630021b995,
+                },
+            };
+            let layer_control_8b1f9f4df8f7f1ac87f1dbf3b8e2c3fa = L.control.layers(
+                layer_control_8b1f9f4df8f7f1ac87f1dbf3b8e2c3fa_layers.base_layers,
+                layer_control_8b1f9f4df8f7f1ac87f1dbf3b8e2c3fa_layers.overlays,
+                {
+  "position": "topright",
+  "collapsed": true,
+  "autoZIndex": true,
+}
+            ).addTo(map_b54e0d2307043123e1cf6a8c8ce9d023);
+
+        
+</script>
+</html>
