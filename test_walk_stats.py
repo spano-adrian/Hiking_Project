@@ -43,6 +43,29 @@ def temporary_workspace(root):
 
 
 class WalkStatsTests(unittest.TestCase):
+    def test_planned_route_without_timestamps_prints_stats_only(self):
+        with tempfile.TemporaryDirectory() as temporary_directory:
+            with temporary_workspace(Path(temporary_directory)) as (walks_directory, paths):
+                planned_path = walks_directory / "planned.gpx"
+                planned_path.write_text(GPX_WITHOUT_TIMES, encoding="utf-8")
+                output = mock.patch("builtins.print")
+
+                with mock.patch.object(
+                    walk_stats, "cached_heights", return_value=[100, 120, 110]
+                ), mock.patch.object(walk_stats, "load_cache", return_value={}):
+                    with output as print_mock:
+                        walk_stats.main(["--planned", str(planned_path)])
+
+                printed = "\n".join(
+                    " ".join(str(part) for part in call.args)
+                    for call in print_mock.call_args_list
+                )
+                self.assertIn("Distance:", printed)
+                self.assertIn("IGN climb: 20 m", printed)
+                self.assertIn("From Pau (straight line):", printed)
+                self.assertFalse(paths["CSV_PATH"].exists())
+                self.assertFalse(paths["MAP_PATH"].exists())
+
     def test_batch_skips_bad_gpx_and_continues(self):
         with tempfile.TemporaryDirectory() as temporary_directory:
             with temporary_workspace(Path(temporary_directory)) as (walks_directory, paths):

@@ -3,8 +3,10 @@
 Usage: pip install gpxpy requests folium
        python walk_stats.py
        python walk_stats.py path/to/walk.gpx
+       python walk_stats.py --planned path/to/route.gpx
 
 Batch mode writes data/walks.csv, data/elevation_cache.json, and index.html.
+Planned-route mode prints statistics without writing the walk CSV or map.
 Distances are in kilometres; climb is in metres; Pau distance is measured
 straight-line from each walk's starting point.
 """
@@ -203,6 +205,29 @@ def process_walk(path, cache, names=None):
         "row": row,
         "segments": segments,
         "heights": heights,
+    }
+
+
+def process_planned_route(path, cache=None):
+    contents = path.read_bytes()
+    content_hash = hashlib.sha256(contents).hexdigest()
+    gpx = gpxpy.parse(contents.decode("utf-8"))
+    segments = gpx_segments(gpx)
+    points = [point for segment in segments for point in segment]
+    heights = cached_heights(
+        points, content_hash, load_cache() if cache is None else cache
+    )
+    distance_metres = sum(
+        previous.distance_2d(current)
+        for segment in segments
+        for previous, current in zip(segment, segment[1:])
+    )
+    return {
+        "distance_km": distance_metres / 1000,
+        "climb_metres": total_climb(heights),
+        "distance_from_pau_km": distance_from_pau(
+            points[0].latitude, points[0].longitude
+        ),
     }
 
 
@@ -427,12 +452,25 @@ def process_folder():
     print(f"Wrote {CSV_PATH} and {MAP_PATH}.")
 
 
-def main():
+def main(argv=None):
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("gpx_file", nargs="?", help="Process one GPX file instead of Walks/")
-    args = parser.parse_args()
+    parser.add_argument(
+        "--planned",
+        action="store_true",
+        help="Print stats for a planned GPX route without timestamps or walk outputs",
+    )
+    args = parser.parse_args(argv)
+    if args.planned and not args.gpx_file:
+        parser.error("--planned requires a GPX file.")
     if args.gpx_file:
         path = Path(args.gpx_file)
+        if args.planned:
+            stats = process_planned_route(path)
+            print(f"Distance: {stats['distance_km']:.2f} km")
+            print(f"IGN climb: {stats['climb_metres']:.0f} m")
+            print(f"From Pau (straight line): {stats['distance_from_pau_km']:.2f} km")
+            return
         cache = load_cache()
         walk = process_walk(path, cache)
         row = walk["row"]
