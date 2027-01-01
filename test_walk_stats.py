@@ -1,6 +1,7 @@
 import csv
 import tempfile
 import unittest
+from contextlib import contextmanager
 from pathlib import Path
 from unittest import mock
 
@@ -16,52 +17,141 @@ GPX = """<?xml version="1.0" encoding="UTF-8"?>
   </trkseg></trk>
 </gpx>
 """
+GPX_WITHOUT_TIMES = (
+    GPX.replace("<time>2026-12-14T09:00:00Z</time>", "")
+    .replace("<time>2026-12-14T09:30:00Z</time>", "")
+    .replace("<time>2026-12-14T10:00:00Z</time>", "")
+)
+
+
+@contextmanager
+def temporary_workspace(root):
+    walks_directory = root / "walks"
+    data_directory = root / "data"
+    walks_directory.mkdir()
+    paths = {
+        "WALKS_DIR": walks_directory,
+        "DATA_DIR": data_directory,
+        "CSV_PATH": data_directory / "walks.csv",
+        "CACHE_PATH": data_directory / "elevation_cache.json",
+        "NAMES_PATH": data_directory / "names.csv",
+        "MAP_PATH": root / "index.html",
+    }
+    with mock.patch.multiple(walk_stats, **paths):
+        yield walks_directory, paths
 
 
 class WalkStatsTests(unittest.TestCase):
-    def test_batch_writes_csv_and_map_and_reuses_cached_elevations(self):
+    def test_batch_skips_bad_gpx_and_continues(self):
+        with tempfile.TemporaryDirectory() as temporary_directory:
+            with temporary_workspace(Path(temporary_directory)) as (walks_directory, paths):
+                (walks_directory / "00_bad_no_time.gpx").write_text(
+                    GPX_WITHOUT_TIMES, encoding="utf-8"
+                )
+                (walks_directory / "01_valid.gpx").write_text(GPX, encoding="utf-8")
+                output = mock.patch("builtins.print")
+
+                with mock.patch.object(
+                    walk_stats, "ign_heights", return_value=[100, 105, 90]
+                ), output as print_mock:
+                    walk_stats.process_folder()
+
+                print_mock.assert_any_call(
+                    "Skipping 00_bad_no_time.gpx: "
+                    "00_bad_no_time.gpx has no timestamps."
+                )
+                with paths["CSV_PATH"].open(encoding="utf-8", newline="") as csv_file:
+                    rows = list(csv.DictReader(csv_file))
+                self.assertEqual(len(rows), 1)
+                self.assertEqual(rows[0]["filename"], "01_valid.gpx")
+                self.assertTrue(paths["MAP_PATH"].exists())
+
+    def test_csv_has_filename_and_name_and_sorts_by_date(self):
+        with tempfile.TemporaryDirectory() as temporary_directory:
+            with temporary_workspace(Path(temporary_directory)) as (walks_directory, paths):
+                (walks_directory / "late.gpx").write_text(GPX, encoding="utf-8")
+                (walks_directory / "early.gpx").write_text(
+                    GPX.replace("2026-12-14", "2026-12-10"),
+                    encoding="utf-8",
+                )
+                paths["NAMES_PATH"].parent.mkdir(parents=True, exist_ok=True)
+                with paths["NAMES_PATH"].open("w", encoding="utf-8", newline="") as names_file:
+                    writer = csv.writer(names_file)
+                    writer.writerow(["filename", "name"])
+                    writer.writerow(["late.gpx", "A later walk"])
+                    writer.writerow(["early.gpx", "An earlier walk"])
+
+                with mock.patch.object(
+                    walk_stats, "ign_heights", return_value=[100, 105, 90]
+                ):
+                    walk_stats.process_folder()
+
+                with paths["CSV_PATH"].open(encoding="utf-8", newline="") as csv_file:
+                    rows = list(csv.DictReader(csv_file))
+                self.assertEqual(
+                    list(rows[0]),
+                    [
+                        "date",
+                        "filename",
+                        "name",
+                        "distance",
+                        "duration",
+                        "climb",
+                        "distance_from_pau",
+                    ],
+                )
+                self.assertEqual(
+                    [(row["date"], row["filename"], row["name"]) for row in rows],
+                    [
+                        ("2026-12-10", "early.gpx", "An earlier walk"),
+                        ("2026-12-14", "late.gpx", "A later walk"),
+                    ],
+                )
+
+    def test_map_simplifies_geometry_and_keeps_bounds_compact(self):
         with tempfile.TemporaryDirectory() as temporary_directory:
             root = Path(temporary_directory)
-            walks_directory = root / "Walks"
-            data_directory = root / "data"
-            walks_directory.mkdir()
-            (walks_directory / "walk.gpx").write_text(GPX, encoding="utf-8")
-            csv_path = data_directory / "walks.csv"
-            cache_path = data_directory / "elevation_cache.json"
+            gpx_path = root / "straight.gpx"
+            gpx_path.write_text(GPX, encoding="utf-8")
+            with mock.patch.object(walk_stats, "cached_heights", return_value=[100, 100, 100]):
+                walk = walk_stats.process_walk(gpx_path, {})
             map_path = root / "index.html"
-            elevation_response = mock.Mock()
-            elevation_response.json.return_value = {"elevations": [100, 105, 90]}
+            with mock.patch.object(walk_stats, "MAP_PATH", map_path):
+                walk_stats.write_map([walk])
 
-            with mock.patch.multiple(
-                walk_stats,
-                WALKS_DIR=walks_directory,
-                DATA_DIR=data_directory,
-                CSV_PATH=csv_path,
-                CACHE_PATH=cache_path,
-                MAP_PATH=map_path,
-            ), mock.patch.object(
-                walk_stats.requests, "post", return_value=elevation_response
-            ) as post:
-                walk_stats.process_folder()
-                walk_stats.process_folder()
-
-            self.assertEqual(post.call_count, 1)
-            with csv_path.open(encoding="utf-8", newline="") as csv_file:
-                rows = list(csv.DictReader(csv_file))
-            self.assertEqual(
-                list(rows[0]),
-                ["date", "distance", "duration", "climb", "distance_from_pau"],
-            )
-            self.assertEqual(rows[0]["date"], "2026-12-14")
-            self.assertEqual(rows[0]["duration"], "1:00:00")
-            self.assertEqual(rows[0]["climb"], "5")
-            self.assertTrue(map_path.exists())
             map_html = map_path.read_text(encoding="utf-8")
-            self.assertIn("Test loop", map_html)
-            self.assertIn("data.geopf.fr/wmts", map_html)
-            self.assertIn("GEOGRAPHICALGRIDSYSTEMS.PLANIGNV2", map_html)
-            self.assertIn("cartes.gouv.fr", map_html)
-            self.assertTrue(cache_path.exists())
+            self.assertEqual(len(walk["segments"][0]), 3)
+            self.assertEqual(walk["row"]["distance"], "0.22")
+            self.assertIn("IGN Plan", map_html)
+            self.assertIn("From Pau (straight line)", map_html)
+            self.assertIn("[[43.1, -0.2], [43.102, -0.2]]", map_html)
+            self.assertNotIn("[43.101, -0.2]", map_html)
+
+    def test_batch_writes_map_and_reuses_cached_elevations(self):
+        with tempfile.TemporaryDirectory() as temporary_directory:
+            with temporary_workspace(Path(temporary_directory)) as (walks_directory, paths):
+                (walks_directory / "walk.gpx").write_text(GPX, encoding="utf-8")
+                elevation_response = mock.Mock()
+                elevation_response.json.return_value = {"elevations": [100, 105, 90]}
+
+                with mock.patch.object(
+                    walk_stats.requests, "post", return_value=elevation_response
+                ) as post:
+                    walk_stats.process_folder()
+                    walk_stats.process_folder()
+
+                self.assertEqual(post.call_count, 1)
+                with paths["CSV_PATH"].open(encoding="utf-8", newline="") as csv_file:
+                    rows = list(csv.DictReader(csv_file))
+                self.assertEqual(rows[0]["date"], "2026-12-14")
+                self.assertEqual(rows[0]["filename"], "walk.gpx")
+                self.assertEqual(rows[0]["name"], "Test loop")
+                self.assertEqual(rows[0]["duration"], "1:00:00")
+                self.assertEqual(rows[0]["climb"], "5")
+                map_html = paths["MAP_PATH"].read_text(encoding="utf-8")
+                self.assertIn("data.geopf.fr/wmts", map_html)
+                self.assertIn("cartes.gouv.fr", map_html)
+                self.assertTrue(paths["CACHE_PATH"].exists())
 
 
 if __name__ == "__main__":

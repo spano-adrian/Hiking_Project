@@ -18,22 +18,30 @@ import tempfile
 import time
 from datetime import timedelta
 from pathlib import Path
+from xml.etree.ElementTree import ParseError
 
 import folium
 import gpxpy
 import requests
 
 ROOT = Path(__file__).resolve().parent
-WALKS_DIR = ROOT / "Walks"
+WALKS_DIR = ROOT / "walks"
 DATA_DIR = ROOT / "data"
 CSV_PATH = DATA_DIR / "walks.csv"
 CACHE_PATH = DATA_DIR / "elevation_cache.json"
+NAMES_PATH = DATA_DIR / "names.csv"
 MAP_PATH = ROOT / "index.html"
 PAU = (43.295, -0.371)
 URL = "https://data.geopf.fr/altimetrie/1.0/calcul/alti/rest/elevation.json"
-CSV_FIELDS = ["date", "distance", "duration", "climb", "distance_from_pau"]
+CSV_FIELDS = ["date", "filename", "name", "distance", "duration", "climb", "distance_from_pau"]
 IGN_REQUEST_INTERVAL = 0.21
 _last_ign_request_at = None
+MAP_TOLERANCE_METRES = 5
+IGN_TILES = (
+    "https://data.geopf.fr/wmts?SERVICE=WMTS&REQUEST=GetTile&VERSION=1.0.0"
+    "&LAYER=GEOGRAPHICALGRIDSYSTEMS.PLANIGNV2&STYLE=normal&FORMAT=image/png"
+    "&TILEMATRIXSET=PM&TILEMATRIX={z}&TILEROW={y}&TILECOL={x}"
+)
 
 
 def thin(points, spacing=25):
@@ -127,6 +135,20 @@ def cached_heights(points, content_hash, cache):
     return heights
 
 
+def load_names():
+    if not NAMES_PATH.exists():
+        return {}
+    with NAMES_PATH.open(encoding="utf-8-sig", newline="") as names_file:
+        reader = csv.DictReader(names_file)
+        if not {"filename", "name"}.issubset(reader.fieldnames or []):
+            raise ValueError(f"{NAMES_PATH} must have filename and name columns.")
+        return {
+            row["filename"].strip(): row["name"].strip()
+            for row in reader
+            if row.get("filename", "").strip() and row.get("name", "").strip()
+        }
+
+
 def gpx_segments(gpx):
     segments = [
         segment.points
@@ -141,7 +163,7 @@ def gpx_segments(gpx):
     return segments
 
 
-def process_walk(path, cache):
+def process_walk(path, cache, names=None):
     contents = path.read_bytes()
     content_hash = hashlib.sha256(contents).hexdigest()
     gpx = gpxpy.parse(contents.decode("utf-8"))
@@ -160,7 +182,7 @@ def process_walk(path, cache):
         "climb": f"{total_climb(heights):.0f}",
         "distance_from_pau": f"{distance_from_pau(points[0].latitude, points[0].longitude):.2f}",
     }
-    name = gpx.name
+    name = (names or {}).get(path.name) or gpx.name
     if not name and gpx.tracks:
         name = gpx.tracks[0].name
     if not name and gpx.routes:
@@ -186,16 +208,16 @@ def write_map(walks):
         location=PAU,
         zoom_start=9,
         control_scale=True,
-        tiles=(
-            "https://data.geopf.fr/wmts?SERVICE=WMTS&REQUEST=GetTile&VERSION=1.0.0"
-            "&LAYER=GEOGRAPHICALGRIDSYSTEMS.PLANIGNV2&STYLE=normal&FORMAT=image/png"
-            "&TILEMATRIXSET=PM&TILEMATRIX={z}&TILEROW={y}&TILECOL={x}"
-        ),
+        tiles=None,
+    )
+    folium.TileLayer(
+        tiles=IGN_TILES,
         attr='&copy; <a href="https://www.ign.fr/">IGN</a> - '
         '<a href="https://cartes.gouv.fr/">Géoplateforme</a>',
         name="IGN Plan",
-    )
-    bounds = []
+    ).add_to(map_page)
+    min_latitude = min_longitude = float("inf")
+    max_latitude = max_longitude = float("-inf")
     for walk in walks:
         row = walk["row"]
         title = html.escape(walk["name"])
@@ -205,14 +227,21 @@ def write_map(walks):
             f"Distance: {row['distance']} km<br>"
             f"Duration: {html.escape(row['duration'])}<br>"
             f"Climb: {row['climb']} m<br>"
-            f"From Pau: {row['distance_from_pau']} km"
+            f"From Pau (straight line): {row['distance_from_pau']} km"
         )
         layer = folium.FeatureGroup(name=html.escape(walk["name"]))
         for segment in walk["segments"]:
-            coordinates = [[point.latitude, point.longitude] for point in segment]
+            simplified = gpxpy.geo.simplify_polyline(
+                segment, max_distance=MAP_TOLERANCE_METRES
+            )
+            coordinates = [[point.latitude, point.longitude] for point in simplified]
             if not coordinates:
                 continue
-            bounds.extend(coordinates)
+            for point in segment:
+                min_latitude = min(min_latitude, point.latitude)
+                min_longitude = min(min_longitude, point.longitude)
+                max_latitude = max(max_latitude, point.latitude)
+                max_longitude = max(max_longitude, point.longitude)
             folium.PolyLine(coordinates, weight=4, opacity=0.8, popup=popup).add_to(layer)
         if walk["segments"]:
             first_point = walk["segments"][0][0]
@@ -222,8 +251,10 @@ def write_map(walks):
                 tooltip=html.escape(walk["name"]),
             ).add_to(layer)
         layer.add_to(map_page)
-    if bounds:
-        map_page.fit_bounds(bounds)
+    if min_latitude != float("inf"):
+        map_page.fit_bounds(
+            [[min_latitude, min_longitude], [max_latitude, max_longitude]]
+        )
     folium.LayerControl().add_to(map_page)
     map_page.save(str(MAP_PATH))
 
@@ -233,15 +264,34 @@ def process_folder():
     if not files:
         raise FileNotFoundError(f"No GPX files found in {WALKS_DIR}.")
     cache = load_cache()
+    names = load_names()
     walks = []
     for path in files:
-        walk = process_walk(path, cache)
+        try:
+            walk = process_walk(path, cache, names)
+        except (
+            OSError,
+            UnicodeError,
+            ParseError,
+            ValueError,
+            gpxpy.gpx.GPXException,
+            requests.RequestException,
+            KeyError,
+            TypeError,
+        ) as error:
+            print(f"Skipping {path.name}: {error}")
+            continue
+        walk["row"]["filename"] = path.name
+        walk["row"]["name"] = walk["name"]
         walks.append(walk)
         row = walk["row"]
         print(
-            f"{path.name}: {row['date']}, {row['distance']} km, "
+            f"{row['filename']}: {row['date']}, {row['distance']} km, "
             f"{row['duration']}, {row['climb']} m climb"
         )
+    if not walks:
+        raise ValueError("No valid GPX walks were found; existing outputs were left unchanged.")
+    walks.sort(key=lambda walk: (walk["row"]["date"], walk["row"]["filename"]))
     write_csv(walks)
     write_map(walks)
     print(f"Wrote {CSV_PATH} and {MAP_PATH}.")
