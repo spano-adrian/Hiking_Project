@@ -182,7 +182,19 @@ def write_csv(walks):
 
 
 def write_map(walks):
-    map_page = folium.Map(location=PAU, zoom_start=9, control_scale=True)
+    map_page = folium.Map(
+        location=PAU,
+        zoom_start=9,
+        control_scale=True,
+        tiles=(
+            "https://data.geopf.fr/wmts?SERVICE=WMTS&REQUEST=GetTile&VERSION=1.0.0"
+            "&LAYER=GEOGRAPHICALGRIDSYSTEMS.PLANIGNV2&STYLE=normal&FORMAT=image/png"
+            "&TILEMATRIXSET=PM&TILEMATRIX={z}&TILEROW={y}&TILECOL={x}"
+        ),
+        attr='&copy; <a href="https://www.ign.fr/">IGN</a> - '
+        '<a href="https://cartes.gouv.fr/">Géoplateforme</a>',
+        name="IGN Plan",
+    )
     bounds = []
     for walk in walks:
         row = walk["row"]

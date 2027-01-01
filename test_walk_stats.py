@@ -56,7 +56,11 @@ class WalkStatsTests(unittest.TestCase):
             self.assertEqual(rows[0]["duration"], "1:00:00")
             self.assertEqual(rows[0]["climb"], "5")
             self.assertTrue(map_path.exists())
-            self.assertIn("Test loop", map_path.read_text(encoding="utf-8"))
+            map_html = map_path.read_text(encoding="utf-8")
+            self.assertIn("Test loop", map_html)
+            self.assertIn("data.geopf.fr/wmts", map_html)
+            self.assertIn("GEOGRAPHICALGRIDSYSTEMS.PLANIGNV2", map_html)
+            self.assertIn("cartes.gouv.fr", map_html)
             self.assertTrue(cache_path.exists())
 
 
