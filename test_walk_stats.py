@@ -1,4 +1,5 @@
 import csv
+import re
 import tempfile
 import unittest
 from contextlib import contextmanager
@@ -152,6 +153,56 @@ class WalkStatsTests(unittest.TestCase):
                 self.assertIn("data.geopf.fr/wmts", map_html)
                 self.assertIn("cartes.gouv.fr", map_html)
                 self.assertTrue(paths["CACHE_PATH"].exists())
+
+    def test_map_walk_list_is_newest_first_colored_and_zoomable(self):
+        points = walk_stats.gpxpy.parse(GPX).tracks[0].segments[0].points
+        older_walk = {
+            "name": "Older walk",
+            "row": {
+                "date": "2026-11-16",
+                "filename": "older.gpx",
+                "distance": "6.64",
+                "duration": "1:41:12",
+                "climb": "77",
+                "distance_from_pau": "2.36",
+            },
+            "segments": [points],
+        }
+        newer_walk = {
+            "name": "Newer walk",
+            "row": {
+                "date": "2026-12-14",
+                "filename": "newer.gpx",
+                "distance": "7.98",
+                "duration": "2:11:07",
+                "climb": "177",
+                "distance_from_pau": "23.39",
+            },
+            "segments": [points],
+        }
+        with tempfile.TemporaryDirectory() as temporary_directory:
+            map_path = Path(temporary_directory) / "index.html"
+            with mock.patch.object(walk_stats, "MAP_PATH", map_path):
+                walk_stats.write_map([older_walk, newer_walk])
+
+            map_html = map_path.read_text(encoding="utf-8")
+            list_html = map_html.split('<aside id="walk-list"', 1)[1].split(
+                "</aside>", 1
+            )[0]
+            self.assertLess(list_html.index("Newer walk"), list_html.index("Older walk"))
+            self.assertIn("2026-12-14", list_html)
+            self.assertIn("7.98 km", list_html)
+            self.assertIn("177 m climb", list_html)
+            colors = re.findall(r'"color": "#([0-9a-f]{6})"', map_html)
+            self.assertEqual(len(set(colors)), 2)
+            self.assertIn("data-walk-index", list_html)
+            self.assertIn('window.addEventListener("DOMContentLoaded"', map_html)
+            self.assertIn("map.fitBounds(bounds", map_html)
+            self.assertIn("paddingBottomRight", map_html)
+            self.assertIn("panel.height", map_html)
+            self.assertIn("max-height: 25vh", map_html)
+            self.assertIn('bottom: 40px', map_html)
+            self.assertIn("bindPopup", map_html)
 
 
 if __name__ == "__main__":

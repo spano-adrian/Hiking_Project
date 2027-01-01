@@ -16,7 +16,7 @@
             <meta name="viewport" content="width=device-width,
                 initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
             <style>
-                #map_04a1dc9396aca07c31d8506497ace581 {
+                #map_3f6ba958696a05a23fa77e0eb1d5e7d7 {
                     position: relative;
                     width: 100.0vw;
                     height: 100.0vh;
@@ -258,14 +258,104 @@
 <body>
     
     
-            <div class="folium-map" id="map_04a1dc9396aca07c31d8506497ace581" ></div>
+        <style>
+            #walk-list {
+                position: fixed;
+                z-index: 1000;
+                top: 12px;
+                left: 60px;
+                width: 300px;
+                max-height: calc(100vh - 24px);
+                overflow-y: auto;
+                box-sizing: border-box;
+                padding: 12px;
+                border: 1px solid #d5d9dc;
+                border-radius: 12px;
+                background: rgba(255, 255, 255, 0.96);
+                box-shadow: 0 2px 10px rgba(0, 0, 0, 0.18);
+                color: #20252a;
+                font: 14px/1.35 system-ui, sans-serif;
+            }
+            #walk-list h2 { margin: 0 0 8px; font-size: 17px; }
+            #walk-list .walk-entry {
+                display: grid;
+                width: 100%;
+                gap: 2px;
+                margin: 0;
+                padding: 9px 8px;
+                border: 0;
+                border-top: 1px solid #e4e7e9;
+                background: transparent;
+                color: inherit;
+                text-align: left;
+                cursor: pointer;
+            }
+            #walk-list .walk-entry:hover,
+            #walk-list .walk-entry.is-selected { background: #edf4f8; }
+            #walk-list .walk-date,
+            #walk-list .walk-stats { color: #58636b; font-size: 12px; }
+            #walk-list .walk-name { overflow-wrap: anywhere; }
+            @media (max-width: 640px) {
+                #walk-list {
+                    top: auto;
+                    right: 8px;
+                    bottom: 40px;
+                    left: 8px;
+                    width: auto;
+                    max-height: 25vh;
+                    padding: 8px;
+                    border-radius: 10px;
+                }
+                #walk-list h2 { margin-bottom: 4px; font-size: 15px; }
+                #walk-list .walk-entry { padding: 6px 8px; }
+            }
+        </style>
+        <aside id="walk-list" aria-label="Walks">
+            <h2>Walks</h2>
+            <button class="walk-entry" type="button" data-walk-index="0"><span class="walk-date">2026-12-14</span><strong class="walk-name">20261214 Walking</strong><span class="walk-stats">7.98 km &middot; 177 m climb</span></button><button class="walk-entry" type="button" data-walk-index="1"><span class="walk-date">2026-11-16</span><strong class="walk-name">20261116 Walking</strong><span class="walk-stats">6.64 km &middot; 77 m climb</span></button>
+        </aside>
+        
+    
+            <div class="folium-map" id="map_3f6ba958696a05a23fa77e0eb1d5e7d7" ></div>
         
 </body>
 <script>
     
     
-            var map_04a1dc9396aca07c31d8506497ace581 = L.map(
-                "map_04a1dc9396aca07c31d8506497ace581",
+        window.addEventListener("DOMContentLoaded", function () {
+            const map = map_3f6ba958696a05a23fa77e0eb1d5e7d7;
+            const routeLayers = [feature_group_97ff79e90220482e1038257ffe569aee, feature_group_36c619a37917d413a27eb79bb4966c8c];
+            const list = document.getElementById("walk-list");
+            list.querySelectorAll(".walk-entry").forEach((button) => {
+                button.addEventListener("click", () => {
+                    const route = routeLayers[Number(button.dataset.walkIndex)];
+                    const bounds = route.getBounds();
+                    if (!bounds.isValid()) return;
+
+                    const mobile = window.matchMedia("(max-width: 640px)").matches;
+                    const panel = list.getBoundingClientRect();
+                    const paddingTopLeft = mobile
+                        ? [12, 12]
+                        : [Math.ceil(panel.width) + 72, 12];
+                    const paddingBottomRight = mobile
+                        ? [12, Math.ceil(panel.height) + 52]
+                        : [12, 12];
+                    map.fitBounds(bounds, {
+                        paddingTopLeft: paddingTopLeft,
+                        paddingBottomRight: paddingBottomRight,
+                        maxZoom: 15
+                    });
+
+                    const selected = list.querySelector(".is-selected");
+                    if (selected) selected.classList.remove("is-selected");
+                    button.classList.add("is-selected");
+                });
+            });
+        });
+        
+    
+            var map_3f6ba958696a05a23fa77e0eb1d5e7d7 = L.map(
+                "map_3f6ba958696a05a23fa77e0eb1d5e7d7",
                 {
                     center: [43.295, -0.371],
                     crs: L.CRS.EPSG3857,
@@ -277,13 +367,13 @@
 
                 }
             );
-            L.control.scale().addTo(map_04a1dc9396aca07c31d8506497ace581);
+            L.control.scale().addTo(map_3f6ba958696a05a23fa77e0eb1d5e7d7);
 
             
 
         
     
-            var tile_layer_1e662365edc1a5590c14aa96fa6c7b99 = L.tileLayer(
+            var tile_layer_afabd42549f5c6bd87b7711e55a6c452 = L.tileLayer(
                 "https://data.geopf.fr/wmts?SERVICE=WMTS\u0026REQUEST=GetTile\u0026VERSION=1.0.0\u0026LAYER=GEOGRAPHICALGRIDSYSTEMS.PLANIGNV2\u0026STYLE=normal\u0026FORMAT=image/png\u0026TILEMATRIXSET=PM\u0026TILEMATRIX={z}\u0026TILEROW={y}\u0026TILECOL={x}",
                 {
   "minZoom": 0,
@@ -300,39 +390,39 @@
             );
         
     
-            tile_layer_1e662365edc1a5590c14aa96fa6c7b99.addTo(map_04a1dc9396aca07c31d8506497ace581);
+            tile_layer_afabd42549f5c6bd87b7711e55a6c452.addTo(map_3f6ba958696a05a23fa77e0eb1d5e7d7);
         
     
-            var feature_group_2531c4b9b6105e95656cd28bf462c54c = L.featureGroup(
+            var feature_group_97ff79e90220482e1038257ffe569aee = L.featureGroup(
                 [],
                 {
 }
             );
         
     
-            var poly_line_9f73525df443912dbf4cc93ee8bdf5e7 = L.polyline(
-                [[43.28643833, -0.34436666], [43.28657837, -0.34543031], [43.28652656, -0.34626872], [43.28645566, -0.34651663], [43.28613352, -0.34677213], [43.28629823, -0.34774009], [43.28652721, -0.34855876], [43.28666384, -0.34971631], [43.28607428, -0.34878738], [43.28575242, -0.34847284], [43.28569584, -0.34808363], [43.28553957, -0.34798102], [43.28551927, -0.34778141], [43.28486669, -0.34681913], [43.28494591, -0.34628433], [43.28492396, -0.34591349], [43.2850284, -0.3455807], [43.28502178, -0.34511361], [43.28516592, -0.34511658], [43.28519916, -0.34475358], [43.28566158, -0.34341978], [43.28565065, -0.34274907], [43.28580716, -0.3424166], [43.28580352, -0.34189116], [43.28543081, -0.34083438], [43.28538822, -0.34051984], [43.28513139, -0.3404209], [43.28494306, -0.33985485], [43.2849218, -0.33930815], [43.28474699, -0.33900764], [43.28457926, -0.33832224], [43.28424317, -0.33788214], [43.2843693, -0.3373417], [43.28452284, -0.33709717], [43.28453285, -0.33671363], [43.28472208, -0.33609894], [43.28476961, -0.33553747], [43.28469099, -0.33517061], [43.28479488, -0.33437952], [43.28475095, -0.33387201], [43.28486287, -0.3336255], [43.28511379, -0.33375814], [43.28613456, -0.3333352], [43.28606768, -0.33193225], [43.28613462, -0.33162732], [43.28607949, -0.33092854], [43.28588253, -0.32997553], [43.28587856, -0.3293954], [43.28562758, -0.32850902], [43.28540433, -0.32723935], [43.28525979, -0.32508873], [43.2851233, -0.32467759], [43.28481746, -0.3243461], [43.28466126, -0.32398194], [43.28443828, -0.32295725], [43.28366382, -0.32078976], [43.28374742, -0.32060018], [43.28435449, -0.32036008], [43.28448811, -0.32047635], [43.28458232, -0.3207872], [43.28486953, -0.32065432], [43.28480096, -0.32022547], [43.28497085, -0.3200326], [43.28501712, -0.31984633], [43.28477296, -0.31839093], [43.28369605, -0.31551929], [43.2836997, -0.31514713], [43.28375998, -0.31513615], [43.28383953, -0.31534238], [43.28422193, -0.31671584], [43.28472396, -0.31783064], [43.28485451, -0.31859177], [43.2850183, -0.31872964], [43.28504924, -0.31890857], [43.28487523, -0.32067656], [43.28457375, -0.3208201], [43.2844819, -0.32041859], [43.28437332, -0.32034632], [43.28372228, -0.32065704], [43.2836773, -0.32086497], [43.28436995, -0.32277128], [43.2846392, -0.32397158], [43.28479338, -0.32434378], [43.28515821, -0.32474825], [43.28540013, -0.32758969], [43.28610384, -0.33120855], [43.28615458, -0.33260113], [43.28620045, -0.33300532], [43.2863214, -0.33304193], [43.28621915, -0.3329507], [43.2863711, -0.33385373], [43.2864303, -0.3348354], [43.28658938, -0.33556414], [43.28662725, -0.33611762], [43.28681305, -0.33667344], [43.28691851, -0.33734789], [43.28689589, -0.33938661], [43.28667572, -0.34123864], [43.28661563, -0.34243893], [43.28679849, -0.34408066]],
+            var poly_line_82a802d4d60818ae7dda86ab926855bb = L.polyline(
+                [[43.121883, -0.20712333], [43.12197428, -0.20691602], [43.12258462, -0.2066559], [43.12132996, -0.20492494], [43.12070225, -0.20430124], [43.11982443, -0.203208], [43.1194216, -0.20290516], [43.11905028, -0.20198814], [43.11881127, -0.20098881], [43.11857152, -0.20033003], [43.11846278, -0.19950132], [43.11814245, -0.1986163], [43.11713834, -0.19725351], [43.11634682, -0.19599865], [43.11607759, -0.19571942], [43.11539326, -0.19535001], [43.11420811, -0.19495638], [43.11465664, -0.19375221], [43.11506937, -0.19323443], [43.11577637, -0.19378077], [43.11699913, -0.1941756], [43.11721593, -0.19411032], [43.1179873, -0.19447137], [43.11838481, -0.19452565], [43.11944366, -0.19509625], [43.11944597, -0.19494365], [43.11924651, -0.19455382], [43.11862953, -0.19367449], [43.11831969, -0.19338666], [43.11789022, -0.19317416], [43.11786788, -0.19294658], [43.11799443, -0.19262438], [43.11852855, -0.19262375], [43.11900463, -0.19238196], [43.11937044, -0.19201581], [43.12005357, -0.19059743], [43.12080311, -0.1882956], [43.120879, -0.18823903], [43.12124085, -0.18856321], [43.12237101, -0.18928651], [43.1223806, -0.19106624], [43.12257618, -0.19229719], [43.12279149, -0.19248597], [43.12280285, -0.19296305], [43.12316595, -0.19342651], [43.12345711, -0.19365271], [43.12381882, -0.19429147], [43.12412467, -0.19443499], [43.12442678, -0.19474983], [43.12455899, -0.19503771], [43.12481562, -0.19611034], [43.12504514, -0.19650713], [43.1251963, -0.19699859], [43.1254642, -0.19721181], [43.12687746, -0.19785819], [43.12723697, -0.19792475], [43.12748113, -0.19820424], [43.12815087, -0.19840602], [43.12979238, -0.19971694], [43.12981255, -0.19948548], [43.12958534, -0.19813671], [43.12917069, -0.19744036], [43.12791734, -0.19605449], [43.12797844, -0.1964212], [43.12833557, -0.19741335], [43.12826632, -0.19746167], [43.12813047, -0.19722712], [43.12773913, -0.19703267], [43.12696061, -0.19618377], [43.1266199, -0.19557804], [43.12651372, -0.19507957], [43.12669323, -0.19494928], [43.12682437, -0.19455611], [43.1270264, -0.19323394], [43.1272685, -0.19290283], [43.12775589, -0.19250671], [43.12839025, -0.19237856], [43.12870147, -0.1924728], [43.12879874, -0.19260541], [43.12907847, -0.19453209], [43.12915602, -0.19481533], [43.12936955, -0.19512621], [43.12955479, -0.19523381], [43.12979768, -0.19510024], [43.13001488, -0.19480304], [43.13005749, -0.19441117], [43.13025507, -0.19431857], [43.13066694, -0.19440615], [43.13078905, -0.1947503], [43.13094158, -0.19473297], [43.13086239, -0.19487324], [43.13089532, -0.19500041], [43.13073685, -0.19519203], [43.13037379, -0.19713071], [43.13067232, -0.19927152], [43.13012558, -0.19975193], [43.12993316, -0.20046204], [43.1295617, -0.20033445], [43.12942025, -0.20074592], [43.12915709, -0.20110407], [43.12908954, -0.20145196], [43.12881212, -0.20196174], [43.12885774, -0.20235494], [43.1285687, -0.20331893], [43.12749742, -0.20404913], [43.1265613, -0.20500396], [43.12577677, -0.2055229], [43.12535569, -0.20601668], [43.12472638, -0.206547], [43.12365324, -0.20672149], [43.12345075, -0.2066482], [43.12296904, -0.20683935], [43.12264494, -0.20732548], [43.12235739, -0.20728584], [43.12226413, -0.20755742], [43.12202092, -0.20741884]],
                 {
   "stroke": true,
-  "color": "#3388ff",
+  "color": "#d13434",
   "weight": 4,
-  "opacity": 0.8,
+  "opacity": 0.85,
   "lineCap": "round",
   "lineJoin": "round",
   "dashArray": null,
   "dashOffset": null,
   "fill": false,
-  "fillColor": "#3388ff",
+  "fillColor": "#d13434",
   "fillOpacity": 0.2,
   "fillRule": "evenodd",
   "bubblingMouseEvents": true,
   "smoothFactor": 1.0,
   "noClip": false,
 }
-            ).addTo(feature_group_2531c4b9b6105e95656cd28bf462c54c);
+            ).addTo(feature_group_97ff79e90220482e1038257ffe569aee);
         
     
-        var popup_a03cd8c144b5140d231b6269bc7ee841 = L.popup({
+        var popup_98ccf8cdcf0a876c20704c96b0d0ff78 = L.popup({
   "maxWidth": "100%",
 });
 
@@ -341,15 +431,15 @@
         
         
         
-            var html_f4b6a6b31227bc7c3225f853a087de00 = $(`<div id="html_f4b6a6b31227bc7c3225f853a087de00" style="width: 100.0%; height: 100.0%;"><b>20261116 Walking</b><br>Date: 2026-11-16<br>Distance: 6.64 km<br>Duration: 1:41:12<br>Climb: 77 m<br>From Pau (straight line): 2.36 km</div>`)[0];
+            var html_cc9f17b1df1edb8c04e2ebe82a2da55d = $(`<div id="html_cc9f17b1df1edb8c04e2ebe82a2da55d" style="width: 100.0%; height: 100.0%;"><b>20261214 Walking</b><br>Date: 2026-12-14<br>Distance: 7.98 km<br>Duration: 2:11:07<br>Climb: 177 m<br>From Pau (straight line): 23.39 km</div>`)[0];
             
-                popup_a03cd8c144b5140d231b6269bc7ee841.setContent(html_f4b6a6b31227bc7c3225f853a087de00);
+                popup_98ccf8cdcf0a876c20704c96b0d0ff78.setContent(html_cc9f17b1df1edb8c04e2ebe82a2da55d);
             
         
         
         
 
-        poly_line_9f73525df443912dbf4cc93ee8bdf5e7.bindPopup(popup_a03cd8c144b5140d231b6269bc7ee841)
+        poly_line_82a802d4d60818ae7dda86ab926855bb.bindPopup(popup_98ccf8cdcf0a876c20704c96b0d0ff78)
         ;
 
         
@@ -357,14 +447,113 @@
         
     
     
-            var marker_eee6877899910a9479023deecc33ecd2 = L.marker(
+            var marker_953fb25a1ffbeb36d1e6338b442bd56a = L.marker(
+                [43.121883, -0.20712333],
+                {
+}
+            ).addTo(feature_group_97ff79e90220482e1038257ffe569aee);
+        
+    
+        var popup_de562e83a8499a928005003773e92df8 = L.popup({
+  "maxWidth": "100%",
+});
+
+        
+        
+        
+        
+        
+            var html_77b87897a65ea95fcf25914266195def = $(`<div id="html_77b87897a65ea95fcf25914266195def" style="width: 100.0%; height: 100.0%;"><b>20261214 Walking</b><br>Date: 2026-12-14<br>Distance: 7.98 km<br>Duration: 2:11:07<br>Climb: 177 m<br>From Pau (straight line): 23.39 km</div>`)[0];
+            
+                popup_de562e83a8499a928005003773e92df8.setContent(html_77b87897a65ea95fcf25914266195def);
+            
+        
+        
+        
+
+        marker_953fb25a1ffbeb36d1e6338b442bd56a.bindPopup(popup_de562e83a8499a928005003773e92df8)
+        ;
+
+        
+        
+        
+    
+    
+            marker_953fb25a1ffbeb36d1e6338b442bd56a.bindTooltip(
+                `<div>
+                     20261214 Walking
+                 </div>`,
+                {
+  "sticky": true,
+}
+            );
+        
+    
+            feature_group_97ff79e90220482e1038257ffe569aee.addTo(map_3f6ba958696a05a23fa77e0eb1d5e7d7);
+        
+    
+            var feature_group_36c619a37917d413a27eb79bb4966c8c = L.featureGroup(
+                [],
+                {
+}
+            );
+        
+    
+            var poly_line_c137e280400d040a7e9940ab20ce293c = L.polyline(
+                [[43.28643833, -0.34436666], [43.28657837, -0.34543031], [43.28652656, -0.34626872], [43.28645566, -0.34651663], [43.28613352, -0.34677213], [43.28629823, -0.34774009], [43.28652721, -0.34855876], [43.28666384, -0.34971631], [43.28607428, -0.34878738], [43.28575242, -0.34847284], [43.28569584, -0.34808363], [43.28553957, -0.34798102], [43.28551927, -0.34778141], [43.28486669, -0.34681913], [43.28494591, -0.34628433], [43.28492396, -0.34591349], [43.2850284, -0.3455807], [43.28502178, -0.34511361], [43.28516592, -0.34511658], [43.28519916, -0.34475358], [43.28566158, -0.34341978], [43.28565065, -0.34274907], [43.28580716, -0.3424166], [43.28580352, -0.34189116], [43.28543081, -0.34083438], [43.28538822, -0.34051984], [43.28513139, -0.3404209], [43.28494306, -0.33985485], [43.2849218, -0.33930815], [43.28474699, -0.33900764], [43.28457926, -0.33832224], [43.28424317, -0.33788214], [43.2843693, -0.3373417], [43.28452284, -0.33709717], [43.28453285, -0.33671363], [43.28472208, -0.33609894], [43.28476961, -0.33553747], [43.28469099, -0.33517061], [43.28479488, -0.33437952], [43.28475095, -0.33387201], [43.28486287, -0.3336255], [43.28511379, -0.33375814], [43.28613456, -0.3333352], [43.28606768, -0.33193225], [43.28613462, -0.33162732], [43.28607949, -0.33092854], [43.28588253, -0.32997553], [43.28587856, -0.3293954], [43.28562758, -0.32850902], [43.28540433, -0.32723935], [43.28525979, -0.32508873], [43.2851233, -0.32467759], [43.28481746, -0.3243461], [43.28466126, -0.32398194], [43.28443828, -0.32295725], [43.28366382, -0.32078976], [43.28374742, -0.32060018], [43.28435449, -0.32036008], [43.28448811, -0.32047635], [43.28458232, -0.3207872], [43.28486953, -0.32065432], [43.28480096, -0.32022547], [43.28497085, -0.3200326], [43.28501712, -0.31984633], [43.28477296, -0.31839093], [43.28369605, -0.31551929], [43.2836997, -0.31514713], [43.28375998, -0.31513615], [43.28383953, -0.31534238], [43.28422193, -0.31671584], [43.28472396, -0.31783064], [43.28485451, -0.31859177], [43.2850183, -0.31872964], [43.28504924, -0.31890857], [43.28487523, -0.32067656], [43.28457375, -0.3208201], [43.2844819, -0.32041859], [43.28437332, -0.32034632], [43.28372228, -0.32065704], [43.2836773, -0.32086497], [43.28436995, -0.32277128], [43.2846392, -0.32397158], [43.28479338, -0.32434378], [43.28515821, -0.32474825], [43.28540013, -0.32758969], [43.28610384, -0.33120855], [43.28615458, -0.33260113], [43.28620045, -0.33300532], [43.2863214, -0.33304193], [43.28621915, -0.3329507], [43.2863711, -0.33385373], [43.2864303, -0.3348354], [43.28658938, -0.33556414], [43.28662725, -0.33611762], [43.28681305, -0.33667344], [43.28691851, -0.33734789], [43.28689589, -0.33938661], [43.28667572, -0.34123864], [43.28661563, -0.34243893], [43.28679849, -0.34408066]],
+                {
+  "stroke": true,
+  "color": "#3462d1",
+  "weight": 4,
+  "opacity": 0.85,
+  "lineCap": "round",
+  "lineJoin": "round",
+  "dashArray": null,
+  "dashOffset": null,
+  "fill": false,
+  "fillColor": "#3462d1",
+  "fillOpacity": 0.2,
+  "fillRule": "evenodd",
+  "bubblingMouseEvents": true,
+  "smoothFactor": 1.0,
+  "noClip": false,
+}
+            ).addTo(feature_group_36c619a37917d413a27eb79bb4966c8c);
+        
+    
+        var popup_c3bfd1d8e198ae0aa881812e51664a8f = L.popup({
+  "maxWidth": "100%",
+});
+
+        
+        
+        
+        
+        
+            var html_218e6e429b82778ce67c7942a04637a4 = $(`<div id="html_218e6e429b82778ce67c7942a04637a4" style="width: 100.0%; height: 100.0%;"><b>20261116 Walking</b><br>Date: 2026-11-16<br>Distance: 6.64 km<br>Duration: 1:41:12<br>Climb: 77 m<br>From Pau (straight line): 2.36 km</div>`)[0];
+            
+                popup_c3bfd1d8e198ae0aa881812e51664a8f.setContent(html_218e6e429b82778ce67c7942a04637a4);
+            
+        
+        
+        
+
+        poly_line_c137e280400d040a7e9940ab20ce293c.bindPopup(popup_c3bfd1d8e198ae0aa881812e51664a8f)
+        ;
+
+        
+        
+        
+    
+    
+            var marker_d1d36839412fc1c2c192dcaf8823cc91 = L.marker(
                 [43.28643833, -0.34436666],
                 {
 }
-            ).addTo(feature_group_2531c4b9b6105e95656cd28bf462c54c);
+            ).addTo(feature_group_36c619a37917d413a27eb79bb4966c8c);
         
     
-        var popup_f3b77a5a28282d283986695762c2f8fb = L.popup({
+        var popup_e9a9f8b7e063c701d4e2e1a47e819c19 = L.popup({
   "maxWidth": "100%",
 });
 
@@ -373,15 +562,15 @@
         
         
         
-            var html_f43622e9ab0cd4b024cb97546cbb5454 = $(`<div id="html_f43622e9ab0cd4b024cb97546cbb5454" style="width: 100.0%; height: 100.0%;"><b>20261116 Walking</b><br>Date: 2026-11-16<br>Distance: 6.64 km<br>Duration: 1:41:12<br>Climb: 77 m<br>From Pau (straight line): 2.36 km</div>`)[0];
+            var html_6c32b0b03ae2e119e1cf2197988023c7 = $(`<div id="html_6c32b0b03ae2e119e1cf2197988023c7" style="width: 100.0%; height: 100.0%;"><b>20261116 Walking</b><br>Date: 2026-11-16<br>Distance: 6.64 km<br>Duration: 1:41:12<br>Climb: 77 m<br>From Pau (straight line): 2.36 km</div>`)[0];
             
-                popup_f3b77a5a28282d283986695762c2f8fb.setContent(html_f43622e9ab0cd4b024cb97546cbb5454);
+                popup_e9a9f8b7e063c701d4e2e1a47e819c19.setContent(html_6c32b0b03ae2e119e1cf2197988023c7);
             
         
         
         
 
-        marker_eee6877899910a9479023deecc33ecd2.bindPopup(popup_f3b77a5a28282d283986695762c2f8fb)
+        marker_d1d36839412fc1c2c192dcaf8823cc91.bindPopup(popup_e9a9f8b7e063c701d4e2e1a47e819c19)
         ;
 
         
@@ -389,7 +578,7 @@
         
     
     
-            marker_eee6877899910a9479023deecc33ecd2.bindTooltip(
+            marker_d1d36839412fc1c2c192dcaf8823cc91.bindTooltip(
                 `<div>
                      20261116 Walking
                  </div>`,
@@ -399,19 +588,19 @@
             );
         
     
-            feature_group_2531c4b9b6105e95656cd28bf462c54c.addTo(map_04a1dc9396aca07c31d8506497ace581);
+            feature_group_36c619a37917d413a27eb79bb4966c8c.addTo(map_3f6ba958696a05a23fa77e0eb1d5e7d7);
         
     
             (function (map) {
                 // Without any points, e.g. when the data on the map is empty,
                 // there is nothing to fit. fitBounds would throw an error and
                 // stop the script that draws the rest of the map.
-                if (!L.latLngBounds([[43.2836615, -0.34972097], [43.28693076, -0.31512583]]).isValid()) {
+                if (!L.latLngBounds([[43.11420811, -0.34972097], [43.28693076, -0.18823903]]).isValid()) {
                     return;
                 }
                 function fit() {
                     map.fitBounds(
-                        [[43.2836615, -0.34972097], [43.28693076, -0.31512583]],
+                        [[43.11420811, -0.34972097], [43.28693076, -0.18823903]],
                         {}
                     );
                 }
@@ -434,26 +623,27 @@
                     });
                     observer.observe(container);
                 }
-            })(map_04a1dc9396aca07c31d8506497ace581);
+            })(map_3f6ba958696a05a23fa77e0eb1d5e7d7);
         
     
-            var layer_control_aa009bc8f9adfc1977cf55fec47c587a_layers = {
+            var layer_control_39ac27f3f9bb5e5d99615e9f99b7415d_layers = {
                 base_layers : {
-                    "IGN Plan" : tile_layer_1e662365edc1a5590c14aa96fa6c7b99,
+                    "IGN Plan" : tile_layer_afabd42549f5c6bd87b7711e55a6c452,
                 },
                 overlays :  {
-                    "20261116 Walking" : feature_group_2531c4b9b6105e95656cd28bf462c54c,
+                    "20261214 Walking" : feature_group_97ff79e90220482e1038257ffe569aee,
+                    "20261116 Walking" : feature_group_36c619a37917d413a27eb79bb4966c8c,
                 },
             };
-            let layer_control_aa009bc8f9adfc1977cf55fec47c587a = L.control.layers(
-                layer_control_aa009bc8f9adfc1977cf55fec47c587a_layers.base_layers,
-                layer_control_aa009bc8f9adfc1977cf55fec47c587a_layers.overlays,
+            let layer_control_39ac27f3f9bb5e5d99615e9f99b7415d = L.control.layers(
+                layer_control_39ac27f3f9bb5e5d99615e9f99b7415d_layers.base_layers,
+                layer_control_39ac27f3f9bb5e5d99615e9f99b7415d_layers.overlays,
                 {
   "position": "topright",
   "collapsed": true,
   "autoZIndex": true,
 }
-            ).addTo(map_04a1dc9396aca07c31d8506497ace581);
+            ).addTo(map_3f6ba958696a05a23fa77e0eb1d5e7d7);
 
         
 </script>

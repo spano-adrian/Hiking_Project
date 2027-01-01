@@ -10,6 +10,7 @@ straight-line from each walk's starting point.
 """
 import argparse
 import csv
+import colorsys
 import hashlib
 import html
 import json
@@ -37,6 +38,7 @@ CSV_FIELDS = ["date", "filename", "name", "distance", "duration", "climb", "dist
 IGN_REQUEST_INTERVAL = 0.21
 _last_ign_request_at = None
 MAP_TOLERANCE_METRES = 5
+ROUTE_HUE_STEP = 0.618033988749895
 IGN_TILES = (
     "https://data.geopf.fr/wmts?SERVICE=WMTS&REQUEST=GetTile&VERSION=1.0.0"
     "&LAYER=GEOGRAPHICALGRIDSYSTEMS.PLANIGNV2&STYLE=normal&FORMAT=image/png"
@@ -149,6 +151,15 @@ def load_names():
         }
 
 
+def route_color(index):
+    red, green, blue = colorsys.hsv_to_rgb(
+        (index * ROUTE_HUE_STEP) % 1, 0.75, 0.82
+    )
+    return "#{:02x}{:02x}{:02x}".format(
+        round(red * 255), round(green * 255), round(blue * 255)
+    )
+
+
 def gpx_segments(gpx):
     segments = [
         segment.points
@@ -218,7 +229,17 @@ def write_map(walks):
     ).add_to(map_page)
     min_latitude = min_longitude = float("inf")
     max_latitude = max_longitude = float("-inf")
-    for walk in walks:
+    ordered_walks = sorted(
+        walks,
+        key=lambda walk: (
+            walk["row"]["date"],
+            walk["row"].get("filename", walk["name"]),
+        ),
+        reverse=True,
+    )
+    list_items = []
+    route_layers = []
+    for index, walk in enumerate(ordered_walks):
         row = walk["row"]
         title = html.escape(walk["name"])
         popup = (
@@ -228,6 +249,13 @@ def write_map(walks):
             f"Duration: {html.escape(row['duration'])}<br>"
             f"Climb: {row['climb']} m<br>"
             f"From Pau (straight line): {row['distance_from_pau']} km"
+        )
+        list_items.append(
+            f'<button class="walk-entry" type="button" data-walk-index="{index}">'
+            f'<span class="walk-date">{html.escape(row["date"])}</span>'
+            f'<strong class="walk-name">{title}</strong>'
+            f'<span class="walk-stats">{row["distance"]} km &middot; {row["climb"]} m climb</span>'
+            "</button>"
         )
         layer = folium.FeatureGroup(name=html.escape(walk["name"]))
         for segment in walk["segments"]:
@@ -242,7 +270,13 @@ def write_map(walks):
                 min_longitude = min(min_longitude, point.longitude)
                 max_latitude = max(max_latitude, point.latitude)
                 max_longitude = max(max_longitude, point.longitude)
-            folium.PolyLine(coordinates, weight=4, opacity=0.8, popup=popup).add_to(layer)
+            folium.PolyLine(
+                coordinates,
+                color=route_color(index),
+                weight=4,
+                opacity=0.85,
+                popup=popup,
+            ).add_to(layer)
         if walk["segments"]:
             first_point = walk["segments"][0][0]
             folium.Marker(
@@ -251,11 +285,107 @@ def write_map(walks):
                 tooltip=html.escape(walk["name"]),
             ).add_to(layer)
         layer.add_to(map_page)
+        route_layers.append(layer.get_name())
     if min_latitude != float("inf"):
         map_page.fit_bounds(
             [[min_latitude, min_longitude], [max_latitude, max_longitude]]
         )
     folium.LayerControl().add_to(map_page)
+    map_page.get_root().html.add_child(folium.Element(
+        """
+        <style>
+            #walk-list {
+                position: fixed;
+                z-index: 1000;
+                top: 12px;
+                left: 60px;
+                width: 300px;
+                max-height: calc(100vh - 24px);
+                overflow-y: auto;
+                box-sizing: border-box;
+                padding: 12px;
+                border: 1px solid #d5d9dc;
+                border-radius: 12px;
+                background: rgba(255, 255, 255, 0.96);
+                box-shadow: 0 2px 10px rgba(0, 0, 0, 0.18);
+                color: #20252a;
+                font: 14px/1.35 system-ui, sans-serif;
+            }
+            #walk-list h2 { margin: 0 0 8px; font-size: 17px; }
+            #walk-list .walk-entry {
+                display: grid;
+                width: 100%;
+                gap: 2px;
+                margin: 0;
+                padding: 9px 8px;
+                border: 0;
+                border-top: 1px solid #e4e7e9;
+                background: transparent;
+                color: inherit;
+                text-align: left;
+                cursor: pointer;
+            }
+            #walk-list .walk-entry:hover,
+            #walk-list .walk-entry.is-selected { background: #edf4f8; }
+            #walk-list .walk-date,
+            #walk-list .walk-stats { color: #58636b; font-size: 12px; }
+            #walk-list .walk-name { overflow-wrap: anywhere; }
+            @media (max-width: 640px) {
+                #walk-list {
+                    top: auto;
+                    right: 8px;
+                    bottom: 40px;
+                    left: 8px;
+                    width: auto;
+                    max-height: 25vh;
+                    padding: 8px;
+                    border-radius: 10px;
+                }
+                #walk-list h2 { margin-bottom: 4px; font-size: 15px; }
+                #walk-list .walk-entry { padding: 6px 8px; }
+            }
+        </style>
+        <aside id="walk-list" aria-label="Walks">
+            <h2>Walks</h2>
+            """ + "".join(list_items) + """
+        </aside>
+        """
+    ))
+    layer_references = ", ".join(route_layers)
+    map_page.get_root().script.add_child(folium.Element(
+        f"""
+        window.addEventListener("DOMContentLoaded", function () {{
+            const map = {map_page.get_name()};
+            const routeLayers = [{layer_references}];
+            const list = document.getElementById("walk-list");
+            list.querySelectorAll(".walk-entry").forEach((button) => {{
+                button.addEventListener("click", () => {{
+                    const route = routeLayers[Number(button.dataset.walkIndex)];
+                    const bounds = route.getBounds();
+                    if (!bounds.isValid()) return;
+
+                    const mobile = window.matchMedia("(max-width: 640px)").matches;
+                    const panel = list.getBoundingClientRect();
+                    const paddingTopLeft = mobile
+                        ? [12, 12]
+                        : [Math.ceil(panel.width) + 72, 12];
+                    const paddingBottomRight = mobile
+                        ? [12, Math.ceil(panel.height) + 52]
+                        : [12, 12];
+                    map.fitBounds(bounds, {{
+                        paddingTopLeft: paddingTopLeft,
+                        paddingBottomRight: paddingBottomRight,
+                        maxZoom: 15
+                    }});
+
+                    const selected = list.querySelector(".is-selected");
+                    if (selected) selected.classList.remove("is-selected");
+                    button.classList.add("is-selected");
+                }});
+            }});
+        }});
+        """
+    ))
     map_page.save(str(MAP_PATH))
 
 
